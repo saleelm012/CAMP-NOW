@@ -24,7 +24,7 @@ const Notification = () => {
     return (
         <div
             role="status"
-            className={`fixed top-24 left-1/2 -translate-x-1/2 z-[9999]
+            className={`fixed top-24 left-1/2 -translate-x-1/2 z-9999
             flex items-center gap-2 px-4 py-2.5
             border rounded-lg shadow-md text-sm font-medium
             w-max max-w-[90vw]

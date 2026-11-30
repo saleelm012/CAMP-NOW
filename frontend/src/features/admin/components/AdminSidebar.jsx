@@ -34,11 +34,11 @@ function AdminSidebar() {
   };
 
   return (
-    <aside className="w-full md:w-64 bg-neutral-950/95 border-b md:border-b-0 md:border-r border-neutral-800/80 flex flex-col justify-between shrink-0 md:h-screen md:sticky md:top-0 md:overflow-y-auto md:[&::-webkit-scrollbar]:hidden md:[scrollbar-width:none] p-4 sm:p-5 z-40">
+    <aside className="w-full md:w-64 bg-neutral-950/95 border-b md:border-b-0 md:border-r border-neutral-800/80 flex flex-col justify-between shrink-0 md:h-screen md:sticky md:top-0 md:overflow-y-auto md:[&::-webkit-scrollbar]:hidden md:scrollbar-none p-4 sm:p-5 z-40">
       <div>
         {/* Brand Header */}
         <div className="flex items-center gap-3 px-2 py-3 mb-6 border-b border-neutral-800/80">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B1D2C] to-neutral-900 border border-[#8B1D2C]/40 flex items-center justify-center text-white shadow-md shadow-[#8B1D2C]/20 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#8B1D2C] to-neutral-900 border border-[#8B1D2C]/40 flex items-center justify-center text-white shadow-md shadow-[#8B1D2C]/20 shrink-0">
             <ShieldCheck size={20} className="text-white" strokeWidth={2.2} />
           </div>
           <div>

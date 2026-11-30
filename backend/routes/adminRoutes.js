@@ -5,7 +5,7 @@ import {
     adminLogout
 } from "../controllers/adminAuthController.js";
 
-import { loginLimiter } from "../middlewares/rateLimitMiddleware.js";
+import { adminLoginLimiter } from "../middlewares/rateLimitMiddleware.js";
 
 import protectAdmin from "../middlewares/adminMiddleware.js";
 
@@ -16,7 +16,7 @@ import {
 
 const router = express.Router();
 
-router.post("/login", loginLimiter, adminLogin);
+router.post("/login", adminLoginLimiter, adminLogin);
 
 router.post("/logout", adminLogout);
 

@@ -1119,6 +1119,8 @@ const changePassword = async (req, res) => {
       });
     }
 
+    const userId = req.user._id;
+
     // Find authenticated user
     const user = await User.findById(userId).select("+password");
 

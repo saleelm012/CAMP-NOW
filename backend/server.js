@@ -7,6 +7,8 @@ import authRoutes from './routes/authRoutes.js';
 import cookieParser from 'cookie-parser';
 import addressRoutes from './routes/addressRoutes.js';
 import adminRoutes from "./routes/adminRoutes.js";
+import categoryRoutes from "./routes/categoryRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 
 import path from 'node:path';
 import multer from 'multer';
@@ -37,13 +39,24 @@ app.get('/', (req, res) => {
     res.send('Football E-commerce Backend Running!');
 });
 
+app.use("/api/admin/categories", categoryRoutes);
+
+// Product Management Routes
+app.use("/api/admin/products", productRoutes);
+
 app.use((err, req, res, next) => {
 
     if (err instanceof multer.MulterError) {
 
         if (err.code === 'LIMIT_FILE_SIZE') {
+
+            const isProductUpload =
+                req.originalUrl.startsWith('/api/admin/products');
+
+            const maxSize = isProductUpload ? 5 : 2;
+
             return res.status(400).json({
-                message: 'Image size must not exceed 2 MB'
+                message: `Image size must not exceed ${maxSize} MB`
             });
         }
 
@@ -53,8 +66,8 @@ app.use((err, req, res, next) => {
     }
 
     if (
-        err.message ===
-        'Only JPG, PNG and WEBP images are allowed'
+        err.statusCode === 400 ||
+        err.message === 'Only JPG, PNG and WEBP images are allowed'
     ) {
         return res.status(400).json({
             message: err.message
@@ -65,6 +78,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-     connectDB();
-    app.listen(PORT, () => console.log(`port running ${PORT}`));
 
+connectDB();
+
+app.listen(PORT, () => console.log(`port running ${PORT}`));

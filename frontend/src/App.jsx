@@ -24,78 +24,87 @@ import AdminProtectedRoute from "./features/admin/components/AdminProtectedRoute
 import AdminPublicRoute from "./features/admin/components/AdminPublicRoute";
 import AdminLayout from "./features/admin/layouts/AdminLayout";
 import AdminUsers from "./features/admin/pages/AdminUsers";
+import Categories from "./features/admin/pages/Categories";
+import { NotificationProvider } from "./context/NotificationContext";
+import Notification from "./components/Notification";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Customer Public Routes */}
+    <NotificationProvider>
+      <BrowserRouter>
+        <Notification />
 
-        <Route element={<PublicRoute />}>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-        </Route>
+        <Routes>
+          {/* Customer Public Routes */}
 
-        <Route path="/verify-otp" element={<VerifyOtp />} />
-
-        {/* Customer Protected Routes */}
-
-        <Route element={<ProtectedRoute />}>
-          <Route element={<MainLayout />}>
-            <Route path="/home" element={<Home />} />
-
-            <Route path="/profile" element={<Profile />} />
-
-            <Route path="/profile/edit" element={<EditProfile />} />
-
-            <Route path="/profile/addresses" element={<Addresses />} />
-
-            <Route path="/profile/addresses/add" element={<AddAddress />} />
-
-            <Route
-              path="/profile/addresses/edit/:addressId"
-              element={<EditAddress />}
-            />
-
-            <Route
-              path="/profile/change-password"
-              element={<ChangePassword />}
-            />
-
-            <Route path="/profile/change-email" element={<ChangeEmail />} />
-
-            <Route
-              path="/profile/verify-email-change"
-              element={<VerifyEmailChangeOtp />}
-            />
+          <Route element={<PublicRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
           </Route>
-        </Route>
 
-        {/* Forgot Password Routes */}
+          <Route path="/verify-otp" element={<VerifyOtp />} />
 
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+          {/* Customer Protected Routes */}
 
-        <Route path="/verify-reset-otp" element={<VerifyResetOtp />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MainLayout />}>
+              <Route path="/home" element={<Home />} />
 
-        <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/profile" element={<Profile />} />
 
-        {/* Admin Public Routes */}
+              <Route path="/profile/edit" element={<EditProfile />} />
 
-        <Route element={<AdminPublicRoute />}>
-          <Route path="/admin/login" element={<AdminLogin />} />
-        </Route>
+              <Route path="/profile/addresses" element={<Addresses />} />
 
-        {/* Admin Protected Routes */}
+              <Route path="/profile/addresses/add" element={<AddAddress />} />
 
-        <Route element={<AdminProtectedRoute />}>
-          <Route element={<AdminLayout />}>
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route
+                path="/profile/addresses/edit/:addressId"
+                element={<EditAddress />}
+              />
 
-            <Route path="/admin/users" element={<AdminUsers />} />
+              <Route
+                path="/profile/change-password"
+                element={<ChangePassword />}
+              />
+
+              <Route path="/profile/change-email" element={<ChangeEmail />} />
+
+              <Route
+                path="/profile/verify-email-change"
+                element={<VerifyEmailChangeOtp />}
+              />
+            </Route>
           </Route>
-        </Route>
-      </Routes>
-    </BrowserRouter>
+
+          {/* Forgot Password Routes */}
+
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+
+          <Route path="/verify-reset-otp" element={<VerifyResetOtp />} />
+
+          <Route path="/reset-password" element={<ResetPassword />} />
+
+          {/* Admin Public Routes */}
+
+          <Route element={<AdminPublicRoute />}>
+            <Route path="/admin/login" element={<AdminLogin />} />
+          </Route>
+
+          {/* Admin Protected Routes */}
+
+          <Route element={<AdminProtectedRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+
+              <Route path="/admin/users" element={<AdminUsers />} />
+
+              <Route path="/admin/categories" element={<Categories />} />
+            </Route>
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </NotificationProvider>
   );
 }
 

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import api from "../../../axios/axios";
 
 function ChangeEmail() {
   const navigate = useNavigate();
+
+  const requestInProgress = useRef(false);
 
   const [newEmail, setNewEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -13,6 +15,7 @@ function ChangeEmail() {
   const [error, setError] = useState("");
 
   const [fieldErrors, setFieldErrors] = useState({});
+
   const validateForm = () => {
     const errors = {};
 
@@ -42,7 +45,7 @@ function ChangeEmail() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (loading) return;
+    if (loading || requestInProgress.current) return;
 
     setError("");
 
@@ -50,22 +53,43 @@ function ChangeEmail() {
 
     const normalizedEmail = newEmail.trim().toLowerCase();
 
+    requestInProgress.current = true;
+
     try {
       setLoading(true);
 
-      await api.post("/auth/change-email/request-otp", {
-        newEmail: normalizedEmail,
-        currentPassword,
-      });
+      const response = await api.post(
+        "/auth/change-email/request-otp",
+        {
+          newEmail: normalizedEmail,
+          currentPassword,
+        }
+      );
+
+      // Store OTP countdown timestamp
+      const cooldown = response.data.cooldown || 60;
+
+      const expiresAt = Date.now() + cooldown * 1000;
+
+      localStorage.setItem(
+        `emailChangeOtpCooldown:${normalizedEmail}`,
+        String(expiresAt)
+      );
 
       navigate("/profile/verify-email-change", {
         state: {
           newEmail: normalizedEmail,
         },
       });
+
     } catch (error) {
-      setError(error.response?.data?.message || "Failed to send OTP");
+      setError(
+        error.response?.data?.message ||
+        "Failed to send OTP"
+      );
+
     } finally {
+      requestInProgress.current = false;
       setLoading(false);
     }
   };
@@ -73,6 +97,7 @@ function ChangeEmail() {
   return (
     <div className="min-h-screen bg-[#FBFBFC] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto">
+
         {/* Back to Profile Link */}
         <button
           type="button"
@@ -88,6 +113,7 @@ function ChangeEmail() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 mb-1">
             Change <span className="text-[#8B1D2C]">Email</span>
           </h1>
+
           <p className="text-neutral-500 text-sm sm:text-base leading-relaxed">
             Enter your new email address and current password to receive a
             verification OTP.
@@ -96,7 +122,13 @@ function ChangeEmail() {
 
         {/* Form Card */}
         <div className="bg-white border border-neutral-200/90 rounded-2xl shadow-xs p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+            noValidate
+          >
+
             {/* New Email */}
             <div>
               <label
@@ -130,7 +162,9 @@ function ChangeEmail() {
                   required
                   aria-invalid={!!fieldErrors.newEmail}
                   aria-describedby={
-                    fieldErrors.newEmail ? "newEmail-error" : undefined
+                    fieldErrors.newEmail
+                      ? "newEmail-error"
+                      : undefined
                   }
                   className={`w-full h-11 sm:h-12 pl-12 pr-4 bg-white border rounded-lg text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition-all duration-200 shadow-xs ${
                     fieldErrors.newEmail
@@ -141,7 +175,10 @@ function ChangeEmail() {
               </div>
 
               {fieldErrors.newEmail && (
-                <p id="newEmail-error" className="text-red-600 text-xs mt-1.5">
+                <p
+                  id="newEmail-error"
+                  className="text-red-600 text-xs mt-1.5"
+                >
                   {fieldErrors.newEmail}
                 </p>
               )}
@@ -190,13 +227,24 @@ function ChangeEmail() {
                       : "border-neutral-200 hover:border-neutral-300 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
                   }`}
                 />
+
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() =>
+                    setShowPassword((prev) => !prev)
+                  }
+                  aria-label={
+                    showPassword
+                      ? "Hide password"
+                      : "Show password"
+                  }
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer p-1 transition-colors"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
 
@@ -229,6 +277,7 @@ function ChangeEmail() {
 
             {/* Action Buttons */}
             <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 pt-2">
+
               <button
                 type="button"
                 onClick={() => navigate("/profile")}
@@ -245,6 +294,7 @@ function ChangeEmail() {
               >
                 {loading ? "Sending OTP..." : "Send OTP"}
               </button>
+
             </div>
           </form>
         </div>

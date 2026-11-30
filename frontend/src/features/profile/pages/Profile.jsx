@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import api from "../../../axios/axios";
 import { useNavigate } from "react-router-dom";
+import { useNotification } from "../../../context/NotificationContext";
 
 const SERVER_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
@@ -22,8 +23,8 @@ function Profile() {
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [uploadSuccess, setUploadSuccess] = useState("");
   const [imageError, setImageError] = useState(false);
+  const { showNotification } = useNotification();
 
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
@@ -65,15 +66,7 @@ function Profile() {
 
   }, []);
 
-  useEffect(() => {
-    if (uploadSuccess) {
-      const timer = setTimeout(() => {
-        setUploadSuccess("");
-      }, 1500);
 
-      return () => clearTimeout(timer);
-    }
-  }, [uploadSuccess]);
 
   const handleImageUpload = async (e) => {
 
@@ -84,7 +77,7 @@ function Profile() {
     if (!file) return;
 
     setUploadError("");
-    setUploadSuccess("");
+
 
     // File type validation
     const allowedTypes = [
@@ -141,9 +134,7 @@ function Profile() {
 
       setImageError(false);
 
-      setUploadSuccess(
-        "Profile image updated successfully"
-      );
+      showNotification("Profile image updated successfully", "success");
 
     } catch (err) {
 
@@ -412,15 +403,7 @@ function Profile() {
             )}
 
             {/* Image Upload Success */}
-            {uploadSuccess && (
-              <div
-                role="status"
-                className="fixed top-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-white border border-green-200 text-green-700 px-4 py-2 rounded-lg shadow-md text-xs font-medium whitespace-nowrap"
-              >
-                <CheckCircle2 size={16} />
-                <span>{uploadSuccess}</span>
-              </div>
-            )}
+     
             {/* Details Section */}
             <div className="space-y-4">
 

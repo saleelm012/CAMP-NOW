@@ -18,17 +18,27 @@ import {
 
 import {
   loginLimiter,
+  googleLoginLimiter,
   registerLimiter,
   otpVerifyLimiter,
   otpResendLimiter,
   forgotPasswordLimiter,
+  resetOtpVerifyLimiter,
   resetPasswordLimiter,
+  emailChangeRequestLimiter,
+  emailChangeResendLimiter,
+  emailChangeVerifyLimiter,
 } from "../middlewares/rateLimitMiddleware.js";
 
 import protect from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/uploadMiddleware.js";
 
 import { googleLogin } from "../controllers/googleAuthController.js";
+
+import {
+  resendEmailChangeOtp,
+  getEmailChangeStatus,
+} from "../controllers/emailChangeController.js";
 
 const router = express.Router();
 
@@ -42,7 +52,7 @@ router.post("/resend-otp", otpResendLimiter, resendRegistrationOtp);
 // Login
 router.post("/login", loginLimiter, loginUser);
 
-router.post("/google", loginLimiter, googleLogin);
+router.post("/google", googleLoginLimiter, googleLogin);
 
 // Logout
 router.post("/logout", logoutUser);
@@ -70,7 +80,7 @@ router.get("/me", protect, (req, res) => {
 // Forgot Password
 router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
 
-router.post("/verify-reset-otp", otpVerifyLimiter, verifyResetOtp);
+router.post("/verify-reset-otp", resetOtpVerifyLimiter, verifyResetOtp);
 
 router.post("/reset-password", resetPasswordLimiter, resetPassword);
 
@@ -88,19 +98,33 @@ router.patch(
   uploadProfileImage,
 );
 
+// Change Email Status
+router.get(
+  "/change-email/status",
+  protect,
+  getEmailChangeStatus,
+);
+
 // Change Email
 router.post(
   "/change-email/request-otp",
   protect,
-  otpResendLimiter,
+  emailChangeRequestLimiter,
   requestEmailChangeOtp,
 );
 
 router.post(
   "/change-email/verify-otp",
   protect,
-  otpVerifyLimiter,
+  emailChangeVerifyLimiter,
   verifyEmailChangeOtp,
+);
+
+router.post(
+  "/change-email/resend-otp",
+  protect,
+  emailChangeResendLimiter,
+  resendEmailChangeOtp,
 );
 
 export default router;

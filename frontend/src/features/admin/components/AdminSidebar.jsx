@@ -1,5 +1,11 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, LogOut, ShieldCheck } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  LogOut,
+  ShieldCheck,
+  Layers
+} from "lucide-react";
 import { useState } from "react";
 import { adminLogout } from "../services/adminAuthService";
 
@@ -28,7 +34,7 @@ function AdminSidebar() {
   };
 
   return (
-    <aside className="w-full md:w-64 bg-neutral-950/95 border-b md:border-b-0 md:border-r border-neutral-800/80 flex flex-col justify-between shrink-0 md:min-h-screen p-4 sm:p-5">
+    <aside className="w-full md:w-64 bg-neutral-950/95 border-b md:border-b-0 md:border-r border-neutral-800/80 flex flex-col justify-between shrink-0 md:h-screen md:sticky md:top-0 md:overflow-y-auto md:[&::-webkit-scrollbar]:hidden md:[scrollbar-width:none] p-4 sm:p-5 z-40">
       <div>
         {/* Brand Header */}
         <div className="flex items-center gap-3 px-2 py-3 mb-6 border-b border-neutral-800/80">
@@ -76,6 +82,20 @@ function AdminSidebar() {
             >
               <Users size={18} />
               <span>Users</span>
+            </button>
+
+            {/* Categories */}
+            <button
+              type="button"
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
+                location.pathname === "/admin/categories"
+                  ? "bg-[#8B1D2C] text-white shadow-md shadow-[#8B1D2C]/25"
+                  : "text-neutral-400 hover:text-white hover:bg-neutral-900"
+              }`}
+              onClick={() => navigate("/admin/categories")}
+            >
+              <Layers size={18} />
+              <span>Categories</span>
             </button>
           </nav>
         </div>

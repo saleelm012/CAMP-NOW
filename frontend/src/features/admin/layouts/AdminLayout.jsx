@@ -4,12 +4,12 @@ import AdminNavbar from "../components/AdminNavbar";
 
 function AdminLayout() {
     return (
-        <div className="min-h-screen bg-[#0A0D14] text-neutral-100 flex flex-col md:flex-row antialiased">
+        <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#0A0D14] text-neutral-100 flex flex-col md:flex-row antialiased">
             {/* Sidebar Navigation */}
             <AdminSidebar />
 
             {/* Main Area */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#0A0D14]">
+            <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:overflow-y-auto bg-[#0A0D14]">
                 {/* Navbar */}
                 <AdminNavbar />
 

@@ -4,7 +4,9 @@ import {
   Users,
   LogOut,
   ShieldCheck,
-  Layers
+  Layers,
+  Package,
+  Tag,
 } from "lucide-react";
 import { useState } from "react";
 import { adminLogout } from "../services/adminAuthService";
@@ -58,6 +60,7 @@ function AdminSidebar() {
           </p>
 
           <nav className="space-y-1.5">
+            {/* Dashboard */}
             <button
               type="button"
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
@@ -71,6 +74,7 @@ function AdminSidebar() {
               <span>Dashboard</span>
             </button>
 
+            {/* Users */}
             <button
               type="button"
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
@@ -96,6 +100,34 @@ function AdminSidebar() {
             >
               <Layers size={18} />
               <span>Categories</span>
+            </button>
+
+            {/* Products */}
+            <button
+              type="button"
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
+                location.pathname.startsWith("/admin/products")
+                  ? "bg-[#8B1D2C] text-white shadow-md shadow-[#8B1D2C]/25"
+                  : "text-neutral-400 hover:text-white hover:bg-neutral-900"
+              }`}
+              onClick={() => navigate("/admin/products")}
+            >
+              <Package size={18} />
+              <span>Products</span>
+            </button>
+
+            {/* Offers */}
+            <button
+              type="button"
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${
+                location.pathname.startsWith("/admin/offers")
+                  ? "bg-[#8B1D2C] text-white shadow-md shadow-[#8B1D2C]/25"
+                  : "text-neutral-400 hover:text-white hover:bg-neutral-900"
+              }`}
+              onClick={() => navigate("/admin/offers")}
+            >
+              <Tag size={18} />
+              <span>Offers</span>
             </button>
           </nav>
         </div>

@@ -8,7 +8,8 @@ import {
     getProducts,
     getProductById,
     updateProduct,
-    softDeleteProduct
+    softDeleteProduct,
+    restoreProduct
 } from "../services/productService.js";
 
 
@@ -78,7 +79,8 @@ export const listProducts = async (req, res) => {
         const {
             page = "1",
             limit = "10",
-            search = ""
+            search = "",
+            isDeleted = "false"
         } = req.query;
 
         const pageNumber = Number(page);
@@ -112,10 +114,18 @@ export const listProducts = async (req, res) => {
             });
         }
 
+        // Validate deleted status
+        if (!["true", "false"].includes(isDeleted)) {
+            return res.status(400).json({
+                message: "Invalid deleted status"
+            });
+        }
+
         const result = await getProducts({
             page: pageNumber,
             limit: limitNumber,
-            search: search.trim()
+            search: search.trim(),
+            isDeleted: isDeleted === "true"
         });
 
         return res.status(200).json({
@@ -213,6 +223,32 @@ export const deleteProduct = async (req, res) => {
 
         return res.status(200).json({
             message: "Product deleted successfully",
+            product
+        });
+
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+
+// Restore deleted product
+export const restoreDeletedProduct = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            });
+        }
+
+        const product = await restoreProduct(id);
+
+        return res.status(200).json({
+            message: "Product restored successfully",
             product
         });
 

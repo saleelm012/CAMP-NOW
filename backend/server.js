@@ -1,42 +1,42 @@
-import 'dotenv/config';
+import "dotenv/config";
 
-import express from 'express';
-import cors from 'cors';
-import connectDB from './config/db.js';
-import authRoutes from './routes/authRoutes.js';
-import cookieParser from 'cookie-parser';
-import addressRoutes from './routes/addressRoutes.js';
+import express from "express";
+import cors from "cors";
+import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import cookieParser from "cookie-parser";
+import addressRoutes from "./routes/addressRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
+import offerRoutes from "./routes/offerRoutes.js";
 
-import path from 'node:path';
-import multer from 'multer';
+import path from "node:path";
+import multer from "multer";
 
 const app = express();
 
-app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true
-}));
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 
 app.use(express.json());
 app.use(cookieParser());
 
-app.use(
-    '/uploads',
-    express.static(path.join(process.cwd(), 'uploads'))
-);
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 // console.log('first server')
-app.use('/api/auth', authRoutes);
-app.use('/api/addresses', addressRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/addresses", addressRoutes);
 
 app.use("/api/admin", adminRoutes);
 
-app.get('/', (req, res) => {
-    console.log('fourth route');
-    res.send('Football E-commerce Backend Running!');
+app.get("/", (req, res) => {
+  console.log("fourth route");
+  res.send("Football E-commerce Backend Running!");
 });
 
 app.use("/api/admin/categories", categoryRoutes);
@@ -44,37 +44,36 @@ app.use("/api/admin/categories", categoryRoutes);
 // Product Management Routes
 app.use("/api/admin/products", productRoutes);
 
+// Offer Management Routes
+app.use("/api/admin/offers", offerRoutes);
+
 app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      const isProductUpload = req.originalUrl.startsWith("/api/admin/products");
 
-    if (err instanceof multer.MulterError) {
+      const maxSize = isProductUpload ? 5 : 2;
 
-        if (err.code === 'LIMIT_FILE_SIZE') {
-
-            const isProductUpload =
-                req.originalUrl.startsWith('/api/admin/products');
-
-            const maxSize = isProductUpload ? 5 : 2;
-
-            return res.status(400).json({
-                message: `Image size must not exceed ${maxSize} MB`
-            });
-        }
-
-        return res.status(400).json({
-            message: 'Invalid file upload'
-        });
+      return res.status(400).json({
+        message: `Image size must not exceed ${maxSize} MB`,
+      });
     }
 
-    if (
-        err.statusCode === 400 ||
-        err.message === 'Only JPG, PNG and WEBP images are allowed'
-    ) {
-        return res.status(400).json({
-            message: err.message
-        });
-    }
+    return res.status(400).json({
+      message: "Invalid file upload",
+    });
+  }
 
-    next(err);
+  if (
+    err.statusCode === 400 ||
+    err.message === "Only JPG, PNG and WEBP images are allowed"
+  ) {
+    return res.status(400).json({
+      message: err.message,
+    });
+  }
+
+  next(err);
 });
 
 const PORT = process.env.PORT || 5000;

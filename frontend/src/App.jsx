@@ -25,6 +25,10 @@ import AdminPublicRoute from "./features/admin/components/AdminPublicRoute";
 import AdminLayout from "./features/admin/layouts/AdminLayout";
 import AdminUsers from "./features/admin/pages/AdminUsers";
 import Categories from "./features/admin/pages/Categories";
+import Products from "./features/admin/pages/Products";
+import AddProduct from "./features/admin/pages/AddProduct";
+import EditProduct from "./features/admin/pages/EditProduct";
+import Offers from "./features/admin/pages/Offers";
 import { NotificationProvider } from "./context/NotificationContext";
 import Notification from "./components/Notification";
 
@@ -100,6 +104,19 @@ function App() {
               <Route path="/admin/users" element={<AdminUsers />} />
 
               <Route path="/admin/categories" element={<Categories />} />
+
+              <Route path="/admin/products" element={<Products />} />
+
+              <Route path="/admin/products/add" element={<AddProduct />} />
+
+              <Route
+                path="/admin/products/edit/:id"
+                element={<EditProduct />}
+              />
+
+              {/* Offer Management */}
+
+              <Route path="/admin/offers" element={<Offers />} />
             </Route>
           </Route>
         </Routes>

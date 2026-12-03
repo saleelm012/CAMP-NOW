@@ -77,7 +77,7 @@ const DeleteOfferModal = ({ offer, actionLoading, onClose, onConfirm }) => {
             <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
               Target Offer:
             </p>
-            <h3 className="break-words font-bold text-white tracking-tight">
+            <h3 className="wrap-break-word font-bold text-white tracking-tight">
               {offer.name}
             </h3>
 

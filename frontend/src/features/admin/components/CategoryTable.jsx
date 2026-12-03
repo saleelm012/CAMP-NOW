@@ -87,7 +87,7 @@ const CategoryTable = ({
                 </div>
               </td>
 
-              <td className="px-6 py-4 text-neutral-400 max-w-xs break-words">
+              <td className="px-6 py-4 text-neutral-400 max-w-xs wrap-break-word">
                 {category.description || "—"}
               </td>
 

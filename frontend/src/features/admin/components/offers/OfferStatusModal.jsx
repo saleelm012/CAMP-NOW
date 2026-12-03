@@ -85,7 +85,7 @@ const OfferStatusModal = ({ offer, actionLoading, onClose, onConfirm }) => {
           {/* Offer Details */}
 
           <div className="my-4 space-y-2.5 rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4">
-            <h3 className="break-words font-bold text-white tracking-tight">
+            <h3 className="wrap-break-word font-bold text-white tracking-tight">
               {offer.name}
             </h3>
 

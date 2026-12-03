@@ -10,6 +10,8 @@ import adminRoutes from "./routes/adminRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import offerRoutes from "./routes/offerRoutes.js";
+import customerCategoryRoutes from "./routes/customerCategoryRoutes.js";
+import customerProductRoutes from "./routes/customerProductRoutes.js";
 
 import path from "node:path";
 import multer from "multer";
@@ -46,6 +48,12 @@ app.use("/api/admin/products", productRoutes);
 
 // Offer Management Routes
 app.use("/api/admin/offers", offerRoutes);
+
+// Customer Category Routes
+app.use("/api/categories", customerCategoryRoutes);
+
+// Customer Product Routes
+app.use("/api/products", customerProductRoutes);
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

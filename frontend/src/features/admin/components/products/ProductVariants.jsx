@@ -47,26 +47,26 @@ function ProductVariants({
   }, 0);
 
   const inputClass =
-    "w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-neutral-600 focus:border-[#8B1D2C] disabled:opacity-50";
+    "w-full rounded-xl border border-neutral-800 bg-neutral-950/70 px-3.5 py-2.5 text-sm text-neutral-100 outline-none transition-colors placeholder:text-neutral-500 focus:border-[#8B1D2C] focus:ring-1 focus:ring-[#8B1D2C] disabled:opacity-50";
 
   return (
-    <section className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+    <section className="space-y-5 rounded-2xl border border-neutral-800/90 bg-neutral-900/90 p-5 sm:p-7 shadow-sm">
 
       {/* Section Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-neutral-800/80">
 
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#8B1D2C]/15 p-3">
-            <Layers size={21} className="text-[#E5A8B0]" />
+          <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+            <Layers size={20} />
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-bold text-white tracking-tight">
               Product Variants
             </h2>
 
-            <p className="text-xs text-neutral-500">
-              Manage colors, sizes and inventory
+            <p className="text-xs text-neutral-400">
+              Manage colors, sizes, and available stock per variant
             </p>
           </div>
         </div>
@@ -75,33 +75,33 @@ function ProductVariants({
           type="button"
           onClick={handleAddVariant}
           disabled={disabled}
-          className="flex items-center gap-2 rounded-lg bg-[#8B1D2C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#A32638] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#8B1D2C] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#8B1D2C]/30 hover:bg-[#A32335] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
         >
-          <Plus size={17} />
-          Add Variant
+          <Plus size={16} strokeWidth={2.5} />
+          <span>Add Variant</span>
         </button>
 
       </div>
 
       {/* Inventory Summary */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3.5">
 
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
-          <p className="text-xs text-neutral-500">
+        <div className="rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4 shadow-inner">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
             Total Variants
           </p>
 
-          <p className="mt-1 text-2xl font-bold text-white">
+          <p className="mt-1 text-2xl font-extrabold text-white">
             {variants.length}
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
-          <p className="text-xs text-neutral-500">
+        <div className="rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4 shadow-inner">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
             Total Stock
           </p>
 
-          <p className="mt-1 text-2xl font-bold text-white">
+          <p className="mt-1 text-2xl font-extrabold text-white">
             {totalStock}
           </p>
         </div>
@@ -118,24 +118,29 @@ function ProductVariants({
       {variants.map((variant, index) => (
         <div
           key={variant.id || variant._id}
-          className="space-y-5 rounded-xl border border-neutral-800 bg-neutral-900/30 p-4"
+          className="space-y-5 rounded-xl border border-neutral-800/80 bg-neutral-950/50 p-4 sm:p-5"
         >
 
           {/* Variant Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pb-2 border-b border-neutral-800/60">
 
-            <h3 className="text-sm font-semibold text-white">
-              Variant {index + 1}
-            </h3>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 text-xs font-bold text-[#E5A8B0]">
+                {index + 1}
+              </span>
+              <h3 className="text-sm font-bold text-white">
+                Variant {index + 1}
+              </h3>
+            </div>
 
             <button
               type="button"
               onClick={() => handleRemoveVariant(index)}
               disabled={disabled || variants.length <= 1}
               aria-label={`Remove variant ${index + 1}`}
-              className="rounded-lg p-2 text-red-400 hover:bg-red-950/40 disabled:cursor-not-allowed disabled:opacity-30"
+              className="rounded-lg border border-red-900/40 bg-red-950/30 p-2 text-red-400 hover:bg-red-900/50 hover:text-red-300 transition-colors disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
             >
-              <Trash2 size={17} />
+              <Trash2 size={15} />
             </button>
 
           </div>
@@ -147,9 +152,9 @@ function ProductVariants({
             <div className="space-y-2">
               <label
                 htmlFor={`variant-color-${index}`}
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
               >
-                Color <span className="text-red-400">*</span>
+                Color <span className="text-[#8B1D2C]">*</span>
               </label>
 
               <input
@@ -176,7 +181,7 @@ function ProductVariants({
             <div className="space-y-2">
               <label
                 htmlFor={`variant-colorCode-${index}`}
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
               >
                 Color Code
               </label>
@@ -199,7 +204,7 @@ function ProductVariants({
                       e.target.value
                     )
                   }
-                  className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-neutral-700 bg-neutral-900 p-1"
+                  className="h-10 w-10 shrink-0 cursor-pointer rounded-xl border border-neutral-800 bg-neutral-950 p-1"
                 />
 
                 <input
@@ -232,9 +237,9 @@ function ProductVariants({
             <div className="space-y-2">
               <label
                 htmlFor={`variant-size-${index}`}
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
               >
-                Size <span className="text-red-400">*</span>
+                Size <span className="text-[#8B1D2C]">*</span>
               </label>
 
               <input
@@ -261,9 +266,9 @@ function ProductVariants({
             <div className="space-y-2">
               <label
                 htmlFor={`variant-stock-${index}`}
-                className="text-sm font-medium text-neutral-300"
+                className="block text-xs font-bold uppercase tracking-wider text-neutral-300"
               >
-                Stock <span className="text-red-400">*</span>
+                Stock <span className="text-[#8B1D2C]">*</span>
               </label>
 
               <input
@@ -290,7 +295,7 @@ function ProductVariants({
           </div>
 
           {/* Variant Images */}
-          <div className="border-t border-neutral-800 pt-4">
+          <div className="border-t border-neutral-800/80 pt-4">
 
             <ProductImageUpload
               label="Variant Images (Optional)"

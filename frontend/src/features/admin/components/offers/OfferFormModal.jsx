@@ -3,9 +3,10 @@ import { X, Tag, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import useOfferForm from "../../hooks/useOfferForm";
 
 const inputStyle =
-  "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-white outline-none transition focus:border-[#8B1D2C] disabled:opacity-50";
+  "w-full rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-sm text-neutral-100 outline-none transition-colors placeholder:text-neutral-500 focus:border-[#8B1D2C] focus:ring-1 focus:ring-[#8B1D2C] disabled:opacity-50";
 
-const labelStyle = "mb-2 block text-sm font-medium text-neutral-300";
+const labelStyle =
+  "mb-2 block text-xs font-bold uppercase tracking-wider text-neutral-300";
 
 const FieldError = ({ message }) => {
   if (!message) return null;
@@ -55,30 +56,30 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
     !categories.some((category) => category._id === values.categoryId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="offer-form-title"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl"
       >
         {/* Modal Header */}
 
-        <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-5">
+        <div className="flex items-center justify-between border-b border-neutral-800/80 px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-[#8B1D2C]/15 p-3 text-[#D65A6B]">
-              <Tag size={22} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#8B1D2C]/30 bg-[#8B1D2C]/20 text-[#E5A8B0]">
+              <Tag size={20} />
             </div>
 
             <div>
               <h2
                 id="offer-form-title"
-                className="text-xl font-semibold text-white"
+                className="text-lg font-bold tracking-tight text-white"
               >
                 {isEditing ? "Edit Offer" : "Create Offer"}
               </h2>
 
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-0.5 text-xs text-neutral-400">
                 {isEditing
                   ? "Update promotional offer details"
                   : "Configure a new promotional discount"}
@@ -91,33 +92,39 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
             aria-label="Close offer form"
             disabled={submitting}
             onClick={onClose}
-            className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-800 hover:text-white disabled:opacity-40"
+            className="rounded-xl p-2 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white disabled:opacity-40 cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Loading State */}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-4 py-24 text-neutral-400">
-            <Loader2 size={30} className="animate-spin text-[#D65A6B]" />
+          <div className="flex flex-col items-center justify-center gap-3 py-24 text-neutral-400">
+            <Loader2 size={32} className="animate-spin text-[#8B1D2C]" />
 
-            <p className="text-sm">Loading products and categories...</p>
+            <p className="text-sm font-medium">
+              Loading products and categories...
+            </p>
           </div>
         ) : loadError ? (
           <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-            <AlertCircle size={32} className="text-red-400" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-800/60 bg-red-950/60 text-red-400">
+              <AlertCircle size={26} />
+            </div>
 
-            <p className="text-sm text-red-400">{loadError}</p>
+            <p className="text-sm font-medium text-red-400 max-w-md">
+              {loadError}
+            </p>
 
             <button
               type="button"
               onClick={reloadTargets}
-              className="flex items-center gap-2 rounded-lg bg-neutral-800 px-4 py-2 text-sm text-white hover:bg-neutral-700"
+              className="inline-flex items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 cursor-pointer"
             >
               <RefreshCw size={16} />
-              Try Again
+              <span>Try Again</span>
             </button>
           </div>
         ) : (
@@ -134,7 +141,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
 
                 <div>
                   <label htmlFor="offer-name" className={labelStyle}>
-                    Offer Name *
+                    Offer Name <span className="text-[#8B1D2C]">*</span>
                   </label>
 
                   <input
@@ -142,7 +149,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                     type="text"
                     maxLength={100}
                     value={values.name}
-                    placeholder="Enter offer name"
+                    placeholder="e.g. Weekend Matchday Sale"
                     onChange={(event) =>
                       handleChange("name", event.target.value)
                     }
@@ -155,7 +162,9 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 {/* Offer Type */}
 
                 <div>
-                  <label className={labelStyle}>Offer Type *</label>
+                  <label className={labelStyle}>
+                    Offer Type <span className="text-[#8B1D2C]">*</span>
+                  </label>
 
                   <div className="grid grid-cols-2 gap-3">
                     {["product", "category"].map((type) => (
@@ -168,10 +177,10 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                             handleChange("offerType", type);
                           }
                         }}
-                        className={`rounded-lg border px-4 py-3 text-sm font-medium capitalize transition ${
+                        className={`rounded-xl border px-4 py-3 text-sm font-semibold capitalize transition-all cursor-pointer ${
                           values.offerType === type
-                            ? "border-[#8B1D2C] bg-[#8B1D2C]/15 text-white"
-                            : "border-neutral-700 bg-neutral-900 text-neutral-400 hover:border-neutral-500"
+                            ? "border-[#8B1D2C] bg-[#8B1D2C]/20 text-white shadow-sm shadow-[#8B1D2C]/20"
+                            : "border-neutral-800 bg-neutral-950/70 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
                         }`}
                       >
                         {type} Offer
@@ -187,7 +196,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 {values.offerType === "product" && (
                   <div>
                     <label htmlFor="offer-product" className={labelStyle}>
-                      Select Product *
+                      Select Product <span className="text-[#8B1D2C]">*</span>
                     </label>
 
                     <select
@@ -231,7 +240,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 {values.offerType === "category" && (
                   <div>
                     <label htmlFor="offer-category" className={labelStyle}>
-                      Select Category *
+                      Select Category <span className="text-[#8B1D2C]">*</span>
                     </label>
 
                     <select
@@ -271,7 +280,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
 
                 <div>
                   <label htmlFor="offer-discount" className={labelStyle}>
-                    Discount Percentage *
+                    Discount Percentage <span className="text-[#8B1D2C]">*</span>
                   </label>
 
                   <div className="relative">
@@ -289,7 +298,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                       className={`${inputStyle} pr-12`}
                     />
 
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500">
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-400">
                       %
                     </span>
                   </div>
@@ -306,28 +315,28 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 {values.offerType === "product" &&
                   selectedProduct &&
                   discountedPrice !== null && (
-                    <div className="rounded-xl border border-green-500/15 bg-green-500/5 p-4">
-                      <p className="mb-4 text-xs font-medium uppercase tracking-wider text-green-400">
+                    <div className="rounded-xl border border-emerald-800/50 bg-emerald-950/30 p-4 shadow-inner">
+                      <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                         Price Preview
                       </p>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-neutral-400">
                             Original Price
                           </p>
 
-                          <p className="mt-1 text-lg text-neutral-400 line-through">
+                          <p className="mt-1 text-lg font-medium text-neutral-400 line-through">
                             {formatPrice(selectedProduct.price)}
                           </p>
                         </div>
 
                         <div>
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-neutral-400">
                             Offer Price
                           </p>
 
-                          <p className="mt-1 text-xl font-semibold text-green-400">
+                          <p className="mt-1 text-xl font-extrabold text-emerald-400">
                             {formatPrice(discountedPrice)}
                           </p>
                         </div>
@@ -345,7 +354,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="offer-start-date" className={labelStyle}>
-                      Start Date & Time *
+                      Start Date & Time <span className="text-[#8B1D2C]">*</span>
                     </label>
 
                     <input
@@ -363,7 +372,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
 
                   <div>
                     <label htmlFor="offer-end-date" className={labelStyle}>
-                      End Date & Time *
+                      End Date & Time <span className="text-[#8B1D2C]">*</span>
                     </label>
 
                     <input
@@ -387,17 +396,17 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
 
                 {/* Active Status */}
 
-                <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
+                <div className="rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4 hover:border-neutral-700/80 transition-colors">
                   <label
                     htmlFor="offer-active"
                     className="flex cursor-pointer items-center justify-between gap-4"
                   >
                     <div>
-                      <p className="text-sm font-medium text-white">
+                      <p className="text-sm font-semibold text-white">
                         Enable Offer
                       </p>
 
-                      <p className="mt-1 text-xs text-neutral-500">
+                      <p className="mt-0.5 text-xs text-neutral-400">
                         Apply this offer during its scheduled period.
                       </p>
                     </div>
@@ -409,7 +418,7 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                       onChange={(event) =>
                         handleChange("isActive", event.target.checked)
                       }
-                      className="h-5 w-5 shrink-0 cursor-pointer accent-[#8B1D2C]"
+                      className="h-5 w-5 shrink-0 cursor-pointer rounded border-neutral-700 bg-neutral-900 accent-[#8B1D2C]"
                     />
                   </label>
 
@@ -421,11 +430,11 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
                 {errors.form && (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+                    className="flex items-center gap-2.5 rounded-xl border border-red-800/60 bg-red-950/50 p-3.5 text-xs text-red-400"
                   >
-                    <AlertCircle size={18} className="shrink-0" />
+                    <AlertCircle size={16} className="shrink-0" />
 
-                    {errors.form}
+                    <span>{errors.form}</span>
                   </div>
                 )}
               </fieldset>
@@ -433,12 +442,12 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
 
             {/* Modal Footer */}
 
-            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-neutral-800 bg-neutral-950 px-6 py-4">
+            <div className="flex shrink-0 items-center justify-end gap-3 border-t border-neutral-800/80 bg-neutral-950/40 px-6 py-4">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={onClose}
-                className="rounded-lg border border-neutral-700 px-5 py-2.5 text-sm font-medium text-neutral-300 transition hover:bg-neutral-800 disabled:opacity-40"
+                className="rounded-xl border border-neutral-800 bg-neutral-950/70 px-5 py-2.5 text-sm font-semibold text-neutral-300 transition-colors hover:bg-neutral-800/80 hover:text-white disabled:opacity-40 cursor-pointer"
               >
                 Cancel
               </button>
@@ -446,15 +455,17 @@ const OfferFormModal = ({ offer = null, onSubmit, onClose }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex items-center justify-center gap-2 rounded-lg bg-[#8B1D2C] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#A52537] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#8B1D2C]/30 transition-all hover:bg-[#A32335] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 {submitting && <Loader2 size={16} className="animate-spin" />}
 
-                {submitting
-                  ? "Saving..."
-                  : isEditing
-                    ? "Save Changes"
-                    : "Create Offer"}
+                <span>
+                  {submitting
+                    ? "Saving..."
+                    : isEditing
+                      ? "Save Changes"
+                      : "Create Offer"}
+                </span>
               </button>
             </div>
           </form>

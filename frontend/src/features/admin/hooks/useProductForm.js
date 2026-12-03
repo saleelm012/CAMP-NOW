@@ -77,9 +77,8 @@ async function fetchActiveCategories() {
 
     allCategories.push(
       ...data.categories.filter(
-        (category) =>
-          category.isActive && !category.isDeleted
-      )
+        (category) => category.isActive && !category.isDeleted,
+      ),
     );
 
     totalPages = data.pagination.totalPages;
@@ -119,23 +118,18 @@ function useProductForm(productId = null) {
       setErrors({});
 
       try {
-        const [categoryList, productData] =
-          await Promise.all([
-            fetchActiveCategories(),
+        const [categoryList, productData] = await Promise.all([
+          fetchActiveCategories(),
 
-            isEditing
-              ? getProductById(productId)
-              : Promise.resolve(null),
-          ]);
+          isEditing ? getProductById(productId) : Promise.resolve(null),
+        ]);
 
         if (ignore) return;
 
         setCategories(categoryList);
 
         if (isEditing) {
-          setValues(
-            normalizeProduct(productData.product)
-          );
+          setValues(normalizeProduct(productData.product));
         } else {
           setValues(createInitialValues());
         }
@@ -143,8 +137,7 @@ function useProductForm(productId = null) {
         if (ignore) return;
 
         setLoadError(
-          error.response?.data?.message ||
-            "Failed to load product form."
+          error.response?.data?.message || "Failed to load product form.",
         );
       } finally {
         if (!ignore) {
@@ -173,10 +166,7 @@ function useProductForm(productId = null) {
       const updatedErrors = { ...previous };
 
       Object.keys(updatedErrors).forEach((key) => {
-        if (
-          key === field ||
-          key.startsWith(`${field}.`)
-        ) {
+        if (key === field || key.startsWith(`${field}.`)) {
           delete updatedErrors[key];
         }
       });
@@ -205,11 +195,7 @@ function useProductForm(productId = null) {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (
-      submittingRef.current ||
-      loading ||
-      loadError
-    ) {
+    if (submittingRef.current || loading || loadError) {
       return;
     }
 
@@ -225,25 +211,14 @@ function useProductForm(productId = null) {
     // Check selected category availability
     if (
       values.category &&
-      !categories.some(
-        (category) => category._id === values.category
-      )
+      !categories.some((category) => category._id === values.category)
     ) {
-      validationErrors.category =
-        "Please select an active category.";
+      validationErrors.category = "Please select an active category.";
     }
 
     // Check product version when editing
-    if (
-      isEditing &&
-      (
-        !Number.isSafeInteger(values.__v) ||
-        values.__v < 0
-      )
-    ) {
-      setSubmitError(
-        "Invalid product version. Please reload the form."
-      );
+    if (isEditing && (!Number.isSafeInteger(values.__v) || values.__v < 0)) {
+      setSubmitError("Invalid product version. Please reload the form.");
 
       return;
     }
@@ -251,10 +226,7 @@ function useProductForm(productId = null) {
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
 
-      showNotification(
-        "Please correct the highlighted fields.",
-        "error"
-      );
+      showNotification("Please correct the highlighted fields.", "error");
 
       return;
     }
@@ -265,10 +237,7 @@ function useProductForm(productId = null) {
     setErrors({});
 
     try {
-      const formData = buildProductFormData(
-        values,
-        isEditing
-      );
+      const formData = buildProductFormData(values, isEditing);
 
       const response = isEditing
         ? await editProduct(productId, formData)
@@ -276,12 +245,10 @@ function useProductForm(productId = null) {
 
       showNotification(
         response.message ||
-          (
-            isEditing
-              ? "Product updated successfully."
-              : "Product added successfully."
-          ),
-        "success"
+          (isEditing
+            ? "Product updated successfully."
+            : "Product added successfully."),
+        "success",
       );
 
       navigate("/admin/products", {
@@ -313,8 +280,7 @@ function useProductForm(productId = null) {
       }
 
       const message =
-        responseData?.message ||
-        "Failed to save product. Please try again.";
+        responseData?.message || "Failed to save product. Please try again.";
 
       setSubmitError(message);
 

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { RotateCcw, X, Loader2 } from "lucide-react";
+import { RotateCcw, X, Loader2, AlertCircle } from "lucide-react";
 
 const RestoreProductModal = ({
     product,
@@ -31,19 +31,19 @@ const RestoreProductModal = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
 
             <div
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="restore-product-title"
                 aria-describedby="restore-product-description"
-                className="w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-950 p-6 shadow-2xl"
+                className="w-full max-w-md overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl"
             >
 
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between p-6 pb-0">
 
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-500/10 text-green-400">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-800/50 bg-emerald-950/50 text-emerald-400 shadow-inner">
                         <RotateCcw size={24} />
                     </div>
 
@@ -52,65 +52,72 @@ const RestoreProductModal = ({
                         onClick={onClose}
                         disabled={actionLoading}
                         aria-label="Close confirmation"
-                        className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-800 hover:text-white disabled:opacity-50"
+                        className="rounded-xl p-2 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white disabled:opacity-50 cursor-pointer"
                     >
-                        <X size={20} />
+                        <X size={18} />
                     </button>
 
                 </div>
 
-                <h2
-                    id="restore-product-title"
-                    className="mt-5 text-xl font-semibold text-white"
-                >
-                    Restore Product
-                </h2>
+                <div className="p-6">
 
-                <p
-                    id="restore-product-description"
-                    className="mt-2 text-sm leading-relaxed text-neutral-400"
-                >
-                    Are you sure you want to restore this product?
-                </p>
+                    <h2
+                        id="restore-product-title"
+                        className="text-lg font-bold tracking-tight text-white"
+                    >
+                        Restore Product
+                    </h2>
 
-                <div className="mt-5 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+                    <p
+                        id="restore-product-description"
+                        className="mt-2 text-sm leading-relaxed text-neutral-400"
+                    >
+                        Are you sure you want to restore this product back into your catalog?
+                    </p>
 
-                    <h3 className="font-medium text-white">
-                        {product.name}
-                    </h3>
+                    <div className="my-4 rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4">
 
-                    <div className="mt-2 flex items-center gap-4 text-sm text-neutral-400">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                            Target Product:
+                        </p>
 
-                        <span>
-                            ₹{product.price.toLocaleString("en-IN")}
-                        </span>
+                        <h3 className="font-bold text-white tracking-tight">
+                            {product.name}
+                        </h3>
 
-                        <span>
-                            Stock: {product.totalStock}
-                        </span>
+                        <div className="mt-1.5 flex items-center gap-4 text-xs text-neutral-400">
 
+                            <span>
+                                ₹{product.price.toLocaleString("en-IN")}
+                            </span>
+
+                            <span>
+                                Stock: {product.totalStock}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div className="flex items-start gap-2.5 rounded-xl border border-amber-800/50 bg-amber-950/40 p-3.5 text-xs leading-relaxed text-amber-300">
+                        <AlertCircle size={15} className="mt-0.5 shrink-0 text-amber-400" />
+                        <p>
+                            This product will be restored as unpublished.
+                            You must publish it manually before it becomes
+                            available to customers.
+                        </p>
                     </div>
 
                 </div>
 
-                <div className="mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-
-                    <p className="text-sm leading-relaxed text-amber-400">
-                        This product will be restored as unpublished.
-                        You must publish it manually before it becomes
-                        available to customers.
-                    </p>
-
-                </div>
-
-                <div className="mt-6 flex justify-end gap-3">
+                <div className="flex items-center justify-end gap-3 border-t border-neutral-800/80 bg-neutral-950/40 px-6 py-4">
 
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={actionLoading}
                         autoFocus
-                        className="rounded-lg border border-neutral-700 px-4 py-2.5 text-sm font-medium text-neutral-300 transition hover:bg-neutral-800 disabled:opacity-50"
+                        className="rounded-xl border border-neutral-800 bg-neutral-950/70 px-5 py-2.5 text-sm font-semibold text-neutral-300 transition-colors hover:bg-neutral-800/80 hover:text-white disabled:opacity-40 cursor-pointer"
                     >
                         Cancel
                     </button>
@@ -119,21 +126,21 @@ const RestoreProductModal = ({
                         type="button"
                         onClick={handleConfirm}
                         disabled={actionLoading}
-                        className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-900/40 transition-all hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                     >
 
                         {actionLoading ? (
                             <>
                                 <Loader2
-                                    size={17}
+                                    size={16}
                                     className="animate-spin"
                                 />
-                                Restoring...
+                                <span>Restoring...</span>
                             </>
                         ) : (
                             <>
-                                <RotateCcw size={17} />
-                                Restore Product
+                                <RotateCcw size={16} />
+                                <span>Restore Product</span>
                             </>
                         )}
 

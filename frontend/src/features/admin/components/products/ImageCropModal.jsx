@@ -101,31 +101,33 @@ function ImageCropModal({ imageSrc, onClose, onCrop }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4">
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="crop-modal-title"
-        className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-950 shadow-2xl"
+        className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl"
       >
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-800 p-5">
+        <div className="flex items-center justify-between border-b border-neutral-800/80 px-6 py-5">
 
           <div className="flex items-center gap-3">
-            <Crop size={20} className="text-[#E5A8B0]" />
+            <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+              <Crop size={20} />
+            </div>
 
             <div>
               <h2
                 id="crop-modal-title"
-                className="text-lg font-semibold text-white"
+                className="text-lg font-bold text-white tracking-tight"
               >
                 Crop Product Image
               </h2>
 
-              <p className="text-xs text-neutral-400">
-                Adjust your image before uploading
+              <p className="text-xs text-neutral-400 mt-0.5">
+                Adjust framing and zoom before uploading
               </p>
             </div>
           </div>
@@ -135,15 +137,15 @@ function ImageCropModal({ imageSrc, onClose, onCrop }) {
             onClick={onClose}
             disabled={loading}
             aria-label="Close crop modal"
-            className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50"
+            className="rounded-xl p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
 
         </div>
 
         {/* Crop Area */}
-        <div className="relative h-70 sm:h-90 bg-black">
+        <div className="relative h-70 sm:h-90 bg-neutral-950 border-b border-neutral-800/80">
 
           <Cropper
             image={imageSrc}
@@ -161,17 +163,17 @@ function ImageCropModal({ imageSrc, onClose, onCrop }) {
         </div>
 
         {/* Zoom Control */}
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 p-6">
 
           <div className="flex items-center justify-between">
             <label
               htmlFor="image-zoom"
-              className="text-sm font-medium text-neutral-300"
+              className="text-xs font-bold uppercase tracking-wider text-neutral-300"
             >
               Zoom
             </label>
 
-            <span className="text-sm text-neutral-400">
+            <span className="text-xs font-mono font-semibold text-neutral-300 bg-neutral-950/70 border border-neutral-800 px-2.5 py-1 rounded-lg">
               {zoom.toFixed(1)}x
             </span>
           </div>
@@ -201,13 +203,13 @@ function ImageCropModal({ imageSrc, onClose, onCrop }) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 border-t border-neutral-800 p-5">
+        <div className="flex justify-end gap-3 border-t border-neutral-800/80 bg-neutral-950/40 px-6 py-4">
 
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg border border-neutral-700 px-5 py-2.5 text-sm font-medium text-neutral-300 hover:bg-neutral-800 disabled:opacity-50"
+            className="rounded-xl border border-neutral-800 bg-neutral-950/70 px-5 py-2.5 text-sm font-semibold text-neutral-300 hover:bg-neutral-800/80 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
           >
             Cancel
           </button>
@@ -216,17 +218,17 @@ function ImageCropModal({ imageSrc, onClose, onCrop }) {
             type="button"
             onClick={handleSave}
             disabled={loading || !croppedAreaPixels}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#8B1D2C] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#A32638] disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#8B1D2C]/30 hover:bg-[#A32335] active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                Processing...
+                <span>Processing...</span>
               </>
             ) : (
               <>
                 <Crop size={16} />
-                Apply Crop
+                <span>Apply Crop</span>
               </>
             )}
           </button>

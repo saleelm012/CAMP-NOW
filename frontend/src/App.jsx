@@ -18,6 +18,7 @@ import Addresses from "./features/profile/pages/Addresses";
 import AddAddress from "./features/profile/pages/AddAddress";
 import EditAddress from "./features/profile/pages/EditAddress";
 import PublicRoute from "./features/auth/components/PublicRoute";
+
 import AdminLogin from "./features/admin/pages/AdminLogin";
 import AdminDashboard from "./features/admin/pages/AdminDashboard";
 import AdminProtectedRoute from "./features/admin/components/AdminProtectedRoute";
@@ -29,6 +30,10 @@ import Products from "./features/admin/pages/Products";
 import AddProduct from "./features/admin/pages/AddProduct";
 import EditProduct from "./features/admin/pages/EditProduct";
 import Offers from "./features/admin/pages/Offers";
+
+// Customer Categories
+import CustomerCategories from "./features/category/pages/Categories";
+
 import { NotificationProvider } from "./context/NotificationContext";
 import Notification from "./components/Notification";
 
@@ -53,6 +58,10 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/home" element={<Home />} />
+
+              {/* Customer Categories */}
+
+              <Route path="/categories" element={<CustomerCategories />} />
 
               <Route path="/profile" element={<Profile />} />
 

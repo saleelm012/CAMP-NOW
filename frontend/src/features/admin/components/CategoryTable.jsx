@@ -1,4 +1,26 @@
+import { useState } from "react";
 import { Pencil, Trash2, Layers, Loader2 } from "lucide-react";
+
+// Category image thumbnail
+const CategoryThumbnail = ({ image }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <div className="w-9 h-9 shrink-0 overflow-hidden rounded-xl bg-neutral-950 border border-neutral-800 flex items-center justify-center text-xs font-bold text-[#E5A8B0]">
+      {image && !imageFailed ? (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <Layers size={16} />
+      )}
+    </div>
+  );
+};
 
 const CategoryTable = ({
   categories,
@@ -26,7 +48,8 @@ const CategoryTable = ({
         <h3 className="font-bold text-base text-white">No categories found</h3>
 
         <p className="text-xs sm:text-sm text-neutral-400 mt-1 max-w-sm">
-          No categories available to display. Try creating a new category or adjusting your search.
+          No categories available to display. Try creating a new category or
+          adjusting your search.
         </p>
       </div>
     );
@@ -53,9 +76,11 @@ const CategoryTable = ({
             >
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center justify-center text-xs font-bold text-[#E5A8B0]">
-                    <Layers size={16} />
-                  </div>
+                  <CategoryThumbnail
+                    key={category.image?.url || "no-image"}
+                    image={category.image?.url}
+                  />
+
                   <span className="font-semibold text-white tracking-tight">
                     {category.name}
                   </span>
@@ -79,6 +104,7 @@ const CategoryTable = ({
                       category.isActive ? "bg-emerald-400" : "bg-neutral-500"
                     }`}
                   />
+
                   {category.isActive ? "Active" : "Inactive"}
                 </span>
               </td>

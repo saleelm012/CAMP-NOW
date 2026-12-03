@@ -1,23 +1,24 @@
 import express from "express";
 
 import protectAdmin from "../middlewares/adminMiddleware.js";
+import categoryUpload from "../middlewares/categoryUploadMiddleware.js";
 
 import {
-    addCategory,
-    listCategories,
-    editCategory,
-    deleteCategory
+  addCategory,
+  listCategories,
+  editCategory,
+  deleteCategory,
 } from "../controllers/categoryController.js";
 
 const router = express.Router();
 
 router.use(protectAdmin);
 
-router.post("/", addCategory);
+router.post("/", categoryUpload, addCategory);
 
 router.get("/", listCategories);
 
-router.patch("/:id", editCategory);
+router.patch("/:id", categoryUpload, editCategory);
 
 router.delete("/:id", deleteCategory);
 

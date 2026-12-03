@@ -85,164 +85,191 @@ const Offers = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
+    <div className="space-y-6 sm:space-y-8">
+      {/* Page Header Banner */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#8B1D2C]/15 p-3 text-[#D65A6B]">
-            <Tag size={24} />
-          </div>
+      <div className="relative overflow-hidden rounded-2xl bg-neutral-900/90 border border-neutral-800/90 p-6 sm:p-8 shadow-xl">
+        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-72 h-72 bg-[#8B1D2C]/15 rounded-full blur-3xl pointer-events-none" />
 
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-white">Offers</h1>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#8B1D2C]/20 text-[#E5A8B0] border border-[#8B1D2C]/30 mb-3">
+              <Tag size={14} />
+              <span>Promotional Campaigns</span>
+            </div>
 
-            <p className="mt-1 text-sm text-neutral-500">
-              Manage product and category discounts
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+              Promotional <span className="text-[#8B1D2C]">Offers</span>
+            </h1>
+
+            <p className="text-neutral-400 text-sm sm:text-base leading-relaxed">
+              Create, schedule, and manage product and category-wide discounts.
             </p>
           </div>
-        </div>
 
-        <button
-          type="button"
-          disabled={controlsDisabled}
-          onClick={handleAddOffer}
-          className="flex items-center justify-center gap-2 rounded-lg bg-[#8B1D2C] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#A52537] disabled:opacity-50"
-        >
-          <Plus size={18} />
-          Add Offer
-        </button>
-      </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 bg-neutral-950/70 border border-neutral-800/90 px-4 py-3 rounded-xl shadow-inner">
+              <div className="w-10 h-10 rounded-lg bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+                <Tag size={20} />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                  Total Offers
+                </p>
+                <p className="text-lg font-extrabold text-white">
+                  {pagination.totalOffers}
+                </p>
+              </div>
+            </div>
 
-      {/* Search Section */}
-
-      <div className="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-md">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500"
-          />
-
-          <input
-            type="text"
-            aria-label="Search offers"
-            placeholder="Search offers..."
-            maxLength={150}
-            value={search}
-            disabled={controlsDisabled}
-            onChange={(event) => handleSearchChange(event.target.value)}
-            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 py-3 pl-10 pr-10 text-sm text-white outline-none transition placeholder:text-neutral-600 focus:border-[#8B1D2C] disabled:opacity-50"
-          />
-
-          {search && (
             <button
               type="button"
-              aria-label="Clear search"
               disabled={controlsDisabled}
-              onClick={clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white disabled:opacity-50"
+              onClick={handleAddOffer}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#8B1D2C] hover:bg-[#A32335] active:scale-[0.98] shadow-lg shadow-[#8B1D2C]/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              <X size={18} />
+              <Plus size={18} strokeWidth={2.5} />
+              <span>Add Offer</span>
             </button>
-          )}
+          </div>
         </div>
-
-        <p className="text-sm text-neutral-500">
-          Total Offers:{" "}
-          <span className="font-semibold text-white">
-            {pagination.totalOffers}
-          </span>
-        </p>
       </div>
 
-      {/* Error State */}
+      {/* Main Content Card */}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-col gap-4 rounded-xl border border-red-500/20 bg-red-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-center gap-3 text-sm text-red-400">
-            <AlertCircle size={20} className="shrink-0" />
+      <div className="bg-neutral-900/90 border border-neutral-800/90 rounded-2xl shadow-sm overflow-hidden">
+        {/* Search & Stats Bar */}
 
-            {error}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 sm:p-5 border-b border-neutral-800/80">
+          <div className="relative flex-1 max-w-md">
+            <Search
+              size={18}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none"
+            />
+
+            <input
+              type="text"
+              aria-label="Search offers"
+              placeholder="Search offers by name..."
+              maxLength={150}
+              value={search}
+              disabled={controlsDisabled}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              className="w-full bg-neutral-950/70 border border-neutral-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-[#8B1D2C] focus:ring-1 focus:ring-[#8B1D2C] transition-colors disabled:opacity-50"
+            />
+
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                disabled={controlsDisabled}
+                onClick={clearSearch}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
 
-          <button
-            type="button"
-            disabled={loading || controlsDisabled}
-            onClick={refreshOffers}
-            className="flex items-center justify-center gap-2 rounded-lg bg-neutral-800 px-4 py-2 text-sm text-white hover:bg-neutral-700 disabled:opacity-50"
-          >
-            <RefreshCw size={16} />
-            Try Again
-          </button>
-        </div>
-      )}
-
-      {/* Offer Table */}
-
-      {!error && (
-        <OfferTable
-          offers={offers}
-          loading={loading}
-          actionLoading={controlsDisabled}
-          onEdit={handleEditOffer}
-          onDelete={setDeleteTarget}
-          onStatusChange={setStatusTarget}
-        />
-      )}
-
-      {/* Pagination */}
-
-      {!error && !loading && pagination.totalOffers > 0 && (
-        <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:flex-row">
-          <p className="text-sm text-neutral-500">
-            Showing{" "}
-            <span className="font-medium text-neutral-300">
-              {(page - 1) * pagination.limit + 1}
-
-              {" – "}
-
-              {Math.min(page * pagination.limit, pagination.totalOffers)}
-            </span>{" "}
-            of{" "}
-            <span className="font-medium text-neutral-300">
-              {pagination.totalOffers}
-            </span>{" "}
-            offers
-          </p>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Previous page"
-              disabled={page <= 1 || loading || controlsDisabled}
-              onClick={() => handlePageChange(page - 1)}
-              className="rounded-lg border border-neutral-800 p-2 text-neutral-300 transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <span className="text-sm text-neutral-400">
-              Page <span className="font-medium text-white">{page}</span> of{" "}
-              {pagination.totalPages}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="text-xs font-semibold text-neutral-400 bg-neutral-950/60 border border-neutral-800/80 px-3 py-1.5 rounded-lg">
+              {pagination.totalOffers}{" "}
+              {pagination.totalOffers === 1 ? "offer" : "offers"} found
             </span>
+          </div>
+        </div>
+
+        {/* Error State or Offer Table */}
+
+        {error ? (
+          <div
+            role="alert"
+            className="p-10 sm:p-14 text-center flex flex-col items-center justify-center gap-3"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400 shadow-inner">
+              <AlertCircle size={24} />
+            </div>
+
+            <p className="text-sm font-medium text-red-400 max-w-md">
+              {error}
+            </p>
 
             <button
               type="button"
-              aria-label="Next page"
-              disabled={
-                page >= pagination.totalPages || loading || controlsDisabled
-              }
-              onClick={() => handlePageChange(page + 1)}
-              className="rounded-lg border border-neutral-800 p-2 text-neutral-300 transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-30"
+              disabled={loading || controlsDisabled}
+              onClick={refreshOffers}
+              className="inline-flex items-center gap-2 px-4 py-2 mt-2 bg-neutral-950/80 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-xs sm:text-sm font-semibold text-neutral-200 transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <ChevronRight size={18} />
+              <RefreshCw size={15} />
+              <span>Try Again</span>
             </button>
           </div>
-        </div>
-      )}
+        ) : (
+          <OfferTable
+            offers={offers}
+            loading={loading}
+            actionLoading={controlsDisabled}
+            onEdit={handleEditOffer}
+            onDelete={setDeleteTarget}
+            onStatusChange={setStatusTarget}
+          />
+        )}
+
+        {/* Pagination */}
+
+        {!error && !loading && pagination.totalOffers > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-neutral-800/80 bg-neutral-950/40">
+            <p className="text-xs sm:text-sm text-neutral-400 font-medium">
+              Showing{" "}
+              <span className="font-semibold text-white">
+                {(page - 1) * pagination.limit + 1}
+              </span>
+              –
+              <span className="font-semibold text-white">
+                {Math.min(page * pagination.limit, pagination.totalOffers)}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-white">
+                {pagination.totalOffers}
+              </span>{" "}
+              offers
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={page <= 1 || loading || controlsDisabled}
+                onClick={() => handlePageChange(page - 1)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-neutral-800 bg-neutral-950/70 text-neutral-300 hover:text-white hover:bg-neutral-800/80 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                <ChevronLeft size={16} />
+                <span>Previous</span>
+              </button>
+
+              <span className="px-3 py-1.5 text-xs sm:text-sm font-medium text-neutral-400 bg-neutral-950/50 rounded-lg border border-neutral-800/60">
+                Page <span className="font-semibold text-white">{page}</span> of{" "}
+                <span className="font-semibold text-white">
+                  {pagination.totalPages || 1}
+                </span>
+              </span>
+
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={
+                  page >= pagination.totalPages || loading || controlsDisabled
+                }
+                onClick={() => handlePageChange(page + 1)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-neutral-800 bg-neutral-950/70 text-neutral-300 hover:text-white hover:bg-neutral-800/80 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Add / Edit Offer Modal */}
 

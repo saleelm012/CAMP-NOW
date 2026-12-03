@@ -161,15 +161,15 @@ function ProductImageUpload({
 
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
-        <label className="text-sm font-semibold text-neutral-200">
+        <label className="text-xs font-bold uppercase tracking-wider text-neutral-300">
           {label}
 
           {required && (
-            <span className="ml-1 text-red-400">*</span>
+            <span className="ml-1 text-[#8B1D2C]">*</span>
           )}
         </label>
 
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs font-mono text-neutral-400 bg-neutral-950/70 border border-neutral-800 px-2.5 py-1 rounded-lg">
           {images.length}/{maxImages} images
         </span>
       </div>
@@ -186,17 +186,17 @@ function ProductImageUpload({
       />
 
       {/* Image Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
 
         {images.map((image, index) => (
           <div
             key={image.id || image.publicId}
-            className="group relative aspect-square overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900"
+            className="group relative aspect-square overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 shadow-sm"
           >
             <ImagePreview image={image} />
 
             {index === 0 && (
-              <span className="absolute bottom-2 left-2 rounded-md bg-black/75 px-2 py-1 text-[10px] font-semibold text-white">
+              <span className="absolute bottom-2 left-2 rounded-lg bg-[#8B1D2C]/90 border border-[#E5A8B0]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
                 Primary
               </span>
             )}
@@ -206,9 +206,9 @@ function ProductImageUpload({
               onClick={() => handleRemove(index)}
               disabled={disabled || Boolean(cropSource)}
               aria-label={`Remove image ${index + 1}`}
-              className="absolute right-2 top-2 rounded-full bg-black/70 p-1.5 text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+              className="absolute right-2 top-2 rounded-full bg-black/75 border border-white/10 p-1.5 text-white transition-colors hover:bg-red-600 disabled:opacity-50 cursor-pointer"
             >
-              <X size={15} />
+              <X size={14} />
             </button>
           </div>
         ))}
@@ -219,9 +219,11 @@ function ProductImageUpload({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={disabled || Boolean(cropSource)}
-            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-700 bg-neutral-900/40 text-neutral-400 transition-all hover:border-[#8B1D2C] hover:bg-[#8B1D2C]/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-700/80 bg-neutral-950/50 text-neutral-400 transition-all hover:border-[#8B1D2C] hover:bg-[#8B1D2C]/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
-            <ImagePlus size={26} />
+            <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-300">
+              <ImagePlus size={20} />
+            </div>
 
             <span className="text-xs font-semibold">
               Add Images
@@ -233,11 +235,11 @@ function ProductImageUpload({
 
       {/* Upload Instructions */}
       <div className="flex items-start gap-2 text-xs text-neutral-500">
-        <ImageIcon size={15} className="mt-0.5 shrink-0" />
+        <ImageIcon size={15} className="mt-0.5 shrink-0 text-neutral-400" />
 
         <p>
           JPG, PNG or WebP. Maximum 5 MB per image.
-          Images will be cropped before uploading.
+          Images will be cropped to a 1:1 square before uploading.
         </p>
       </div>
 

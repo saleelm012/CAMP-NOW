@@ -32,13 +32,13 @@ function ProductForm({ form }) {
   } = form;
 
   const inputClass =
-    "w-full rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-sm text-white outline-none transition-colors placeholder:text-neutral-600 focus:border-[#8B1D2C] disabled:opacity-50";
+    "w-full rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-3 text-sm text-neutral-100 outline-none transition-colors placeholder:text-neutral-500 focus:border-[#8B1D2C] focus:ring-1 focus:ring-[#8B1D2C] disabled:opacity-50";
 
   const labelClass =
-    "block text-sm font-semibold text-neutral-300";
+    "block text-xs font-bold uppercase tracking-wider text-neutral-300";
 
   const sectionClass =
-    "space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6";
+    "space-y-5 rounded-2xl border border-neutral-800/90 bg-neutral-900/90 p-5 sm:p-7 shadow-sm";
 
   const handleAddHighlight = () => {
     handleChange("highlights", [...values.highlights, ""]);
@@ -65,13 +65,13 @@ function ProductForm({ form }) {
   // Loading state
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-800/90 bg-neutral-900/90 p-12">
         <Loader2
           size={32}
           className="animate-spin text-[#8B1D2C]"
         />
 
-        <p className="text-sm text-neutral-400">
+        <p className="text-sm font-medium text-neutral-400">
           Loading product form...
         </p>
       </div>
@@ -81,61 +81,76 @@ function ProductForm({ form }) {
   // Loading error
   if (loadError) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <AlertCircle size={36} className="text-red-400" />
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 rounded-2xl border border-neutral-800/90 bg-neutral-900/90 p-12 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400">
+          <AlertCircle size={26} />
+        </div>
 
-        <p className="text-sm text-red-400">
+        <p className="text-sm font-medium text-red-400 max-w-md">
           {loadError}
         </p>
 
-        <button
-          type="button"
-          onClick={reloadForm}
-          className="flex items-center gap-2 rounded-lg bg-neutral-800 px-4 py-2 text-sm text-white"
-        >
-          <RefreshCw size={16} />
-          Try Again
-        </button>
+        <div className="flex items-center gap-3 mt-2">
+          <button
+            type="button"
+            onClick={reloadForm}
+            className="inline-flex items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-950/80 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+          >
+            <RefreshCw size={16} />
+            <span>Try Again</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="text-sm text-neutral-400 hover:text-white"
-        >
-          Back to Products
-        </button>
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-neutral-400 hover:text-white transition-colors cursor-pointer"
+          >
+            Back to Products
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
 
-      {/* Page Header */}
-      <div className="flex items-center gap-4">
+      {/* Page Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-neutral-900/90 border border-neutral-800/90 p-6 sm:p-8 shadow-xl">
+        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-72 h-72 bg-[#8B1D2C]/15 rounded-full blur-3xl pointer-events-none" />
 
-        <button
-          type="button"
-          onClick={handleCancel}
-          disabled={submitting}
-          aria-label="Back to products"
-          className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        <div className="relative z-10 flex items-center gap-4 sm:gap-5">
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={submitting}
+            aria-label="Back to products"
+            className="rounded-xl border border-neutral-800 bg-neutral-950/80 p-3 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <ArrowLeft size={20} />
+          </button>
 
-        <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">
-            {isEditing ? "Edit Product" : "Add Product"}
-          </h1>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#8B1D2C]/20 text-[#E5A8B0] border border-[#8B1D2C]/30 mb-2">
+              <Package size={13} />
+              <span>{isEditing ? "Product Editor" : "New Listing"}</span>
+            </div>
 
-          <p className="mt-1 text-sm text-neutral-500">
-            {isEditing
-              ? "Update product information and inventory."
-              : "Create a new product for your football store."}
-          </p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              {isEditing ? (
+                <>Edit <span className="text-[#8B1D2C]">Product</span></>
+              ) : (
+                <>Add <span className="text-[#8B1D2C]">Product</span></>
+              )}
+            </h1>
+
+            <p className="mt-1 text-sm text-neutral-400">
+              {isEditing
+                ? "Update product details, media, variants, and inventory."
+                : "Create a new product listing for your football store."}
+            </p>
+          </div>
         </div>
-
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
@@ -148,21 +163,18 @@ function ProductForm({ form }) {
           {/* Basic Information */}
           <section className={sectionClass}>
 
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-[#8B1D2C]/15 p-3">
-                <Package
-                  size={21}
-                  className="text-[#E5A8B0]"
-                />
+            <div className="flex items-center gap-3 pb-2 border-b border-neutral-800/80">
+              <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+                <Package size={20} />
               </div>
 
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-bold text-white tracking-tight">
                   Basic Information
                 </h2>
 
-                <p className="text-xs text-neutral-500">
-                  Enter the essential product details
+                <p className="text-xs text-neutral-400">
+                  Enter the essential product details and pricing
                 </p>
               </div>
             </div>
@@ -172,7 +184,7 @@ function ProductForm({ form }) {
 
               <label htmlFor="product-name" className={labelClass}>
                 Product Name
-                <span className="ml-1 text-red-400">*</span>
+                <span className="ml-1 text-[#8B1D2C]">*</span>
               </label>
 
               <input
@@ -205,7 +217,7 @@ function ProductForm({ form }) {
                   className={labelClass}
                 >
                   Category
-                  <span className="ml-1 text-red-400">*</span>
+                  <span className="ml-1 text-[#8B1D2C]">*</span>
                 </label>
 
                 <select
@@ -264,7 +276,7 @@ function ProductForm({ form }) {
                   className={labelClass}
                 >
                   Price (₹)
-                  <span className="ml-1 text-red-400">*</span>
+                  <span className="ml-1 text-[#8B1D2C]">*</span>
                 </label>
 
                 <input
@@ -298,7 +310,7 @@ function ProductForm({ form }) {
                 className={labelClass}
               >
                 Description
-                <span className="ml-1 text-red-400">*</span>
+                <span className="ml-1 text-[#8B1D2C]">*</span>
               </label>
 
               <textarea
@@ -319,7 +331,7 @@ function ProductForm({ form }) {
                   {errors.description}
                 </p>
 
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-neutral-500 font-mono">
                   {values.description.length}/3000
                 </span>
 
@@ -332,21 +344,18 @@ function ProductForm({ form }) {
           {/* Product Images */}
           <section className={sectionClass}>
 
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-[#8B1D2C]/15 p-3">
-                <ImageIcon
-                  size={21}
-                  className="text-[#E5A8B0]"
-                />
+            <div className="flex items-center gap-3 pb-2 border-b border-neutral-800/80">
+              <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+                <ImageIcon size={20} />
               </div>
 
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-bold text-white tracking-tight">
                   Product Media
                 </h2>
 
-                <p className="text-xs text-neutral-500">
-                  Upload and crop your product images
+                <p className="text-xs text-neutral-400">
+                  Upload and crop high-resolution product images
                 </p>
               </div>
             </div>
@@ -377,24 +386,21 @@ function ProductForm({ form }) {
           {/* Product Highlights */}
           <section className={sectionClass}>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-neutral-800/80">
 
               <div className="flex items-center gap-3">
 
-                <div className="rounded-xl bg-[#8B1D2C]/15 p-3">
-                  <ListChecks
-                    size={21}
-                    className="text-[#E5A8B0]"
-                  />
+                <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+                  <ListChecks size={20} />
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-semibold text-white">
+                  <h2 className="text-lg font-bold text-white tracking-tight">
                     Product Highlights
                   </h2>
 
-                  <p className="text-xs text-neutral-500">
-                    Add important product features
+                  <p className="text-xs text-neutral-400">
+                    Add key bullet features to showcase on the product page
                   </p>
                 </div>
 
@@ -403,10 +409,10 @@ function ProductForm({ form }) {
               <button
                 type="button"
                 onClick={handleAddHighlight}
-                className="flex items-center gap-2 rounded-lg border border-neutral-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
+                className="inline-flex items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-950/70 px-4 py-2.5 text-xs sm:text-sm font-semibold text-neutral-200 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
               >
                 <Plus size={16} />
-                Add Highlight
+                <span>Add Highlight</span>
               </button>
 
             </div>
@@ -445,9 +451,9 @@ function ProductForm({ form }) {
                       handleRemoveHighlight(index)
                     }
                     aria-label={`Remove highlight ${index + 1}`}
-                    className="rounded-lg p-2.5 text-red-400 hover:bg-red-950/40"
+                    className="rounded-xl border border-red-900/40 bg-red-950/30 p-3 text-red-400 hover:bg-red-900/50 hover:text-red-300 transition-colors cursor-pointer"
                   >
-                    <X size={18} />
+                    <X size={17} />
                   </button>
 
                 </div>
@@ -466,32 +472,32 @@ function ProductForm({ form }) {
           {/* Publication Status */}
           <section className={sectionClass}>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 pb-2 border-b border-neutral-800/80">
 
-              <div className="rounded-xl bg-[#8B1D2C]/15 p-3">
-                <Eye size={21} className="text-[#E5A8B0]" />
+              <div className="w-10 h-10 rounded-xl bg-[#8B1D2C]/20 border border-[#8B1D2C]/30 flex items-center justify-center text-[#E5A8B0]">
+                <Eye size={20} />
               </div>
 
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-bold text-white tracking-tight">
                   Publication Status
                 </h2>
 
-                <p className="text-xs text-neutral-500">
-                  Control product publication
+                <p className="text-xs text-neutral-400">
+                  Control whether this product is visible in the store
                 </p>
               </div>
 
             </div>
 
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-neutral-800/80 bg-neutral-950/60 p-4 hover:border-neutral-700/80 transition-colors">
 
               <div>
                 <p className="text-sm font-semibold text-white">
                   Publish Product
                 </p>
 
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 text-xs text-neutral-400">
                   {values.isPublished
                     ? "Product is marked for publication."
                     : "Product will remain unpublished."}
@@ -507,7 +513,7 @@ function ProductForm({ form }) {
                     e.target.checked
                   )
                 }
-                className="h-5 w-5 cursor-pointer accent-[#8B1D2C]"
+                className="h-5 w-5 cursor-pointer rounded border-neutral-700 bg-neutral-900 accent-[#8B1D2C]"
               />
 
             </label>
@@ -526,22 +532,22 @@ function ProductForm({ form }) {
         {submitError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-3 rounded-xl border border-red-900/60 bg-red-950/20 p-4 text-sm text-red-400"
+            className="mt-6 flex items-start gap-3 rounded-2xl border border-red-800/60 bg-red-950/40 p-4 text-sm text-red-400"
           >
-            <AlertCircle size={19} className="shrink-0" />
+            <AlertCircle size={19} className="shrink-0 mt-0.5" />
 
             <p>{submitError}</p>
           </div>
         )}
 
         {/* Form Actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-neutral-800/90 bg-neutral-900/90 p-5 shadow-sm">
 
           <button
             type="button"
             onClick={handleCancel}
             disabled={submitting}
-            className="rounded-xl border border-neutral-700 px-6 py-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-800 disabled:opacity-50"
+            className="rounded-xl border border-neutral-800 bg-neutral-950/70 px-6 py-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-800/80 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
           >
             Cancel
           </button>
@@ -549,7 +555,7 @@ function ProductForm({ form }) {
           <button
             type="submit"
             disabled={submitting || categories.length === 0}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#A32638] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#8B1D2C]/30 hover:bg-[#A32335] active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             {submitting ? (
               <>
@@ -558,13 +564,13 @@ function ProductForm({ form }) {
                   className="animate-spin"
                 />
 
-                {isEditing ? "Updating..." : "Saving..."}
+                <span>{isEditing ? "Updating..." : "Saving..."}</span>
               </>
             ) : (
               <>
                 <Save size={18} />
 
-                {isEditing ? "Update Product" : "Add Product"}
+                <span>{isEditing ? "Update Product" : "Add Product"}</span>
               </>
             )}
           </button>

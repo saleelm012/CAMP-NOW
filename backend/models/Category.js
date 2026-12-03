@@ -1,5 +1,24 @@
 import mongoose from "mongoose";
 
+const categoryImageSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    publicId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const categorySchema = new mongoose.Schema(
   {
     name: {
@@ -17,6 +36,11 @@ const categorySchema = new mongoose.Schema(
       default: "",
     },
 
+    image: {
+      type: categoryImageSchema,
+      default: null,
+    },
+
     isActive: {
       type: Boolean,
       default: true,
@@ -29,7 +53,7 @@ const categorySchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Case-insensitive unique index
@@ -41,7 +65,7 @@ categorySchema.index(
       locale: "en",
       strength: 2,
     },
-  }
+  },
 );
 
 const Category = mongoose.model("Category", categorySchema);

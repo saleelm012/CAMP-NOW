@@ -34,6 +34,10 @@ import Offers from "./features/admin/pages/Offers";
 // Customer Categories
 import CustomerCategories from "./features/category/pages/Categories";
 
+// Customer Products
+import Shop from "./features/product/pages/Shop";
+import ProductDetails from "./features/product/pages/ProductDetails";
+
 import { NotificationProvider } from "./context/NotificationContext";
 import Notification from "./components/Notification";
 
@@ -62,6 +66,14 @@ function App() {
               {/* Customer Categories */}
 
               <Route path="/categories" element={<CustomerCategories />} />
+
+              {/* Customer Product Listing */}
+
+              <Route path="/shop" element={<Shop />} />
+
+              {/* Customer Product Details */}
+
+              <Route path="/products/:id" element={<ProductDetails />} />
 
               <Route path="/profile" element={<Profile />} />
 

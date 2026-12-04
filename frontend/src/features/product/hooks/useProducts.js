@@ -9,10 +9,10 @@ const useProducts = ({
   minPrice = null,
   maxPrice = null,
   sort = "latest",
+  initialPage = 1,
 } = {}) => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
 
   const [pagination, setPagination] = useState({
@@ -25,31 +25,27 @@ const useProducts = ({
   const [refreshKey, setRefreshKey] = useState(0);
 
   const requestIdRef = useRef(0);
-  const fetchingRef = useRef(false);
+  const requestedPageRef = useRef(initialPage);
+
+  // Initial Filters and Page
+
+  const previousFiltersRef = useRef({
+    search,
+    category,
+    minPrice,
+    maxPrice,
+    sort,
+  });
+
+  // Fetch Products
 
   const fetchProducts = useCallback(
-    async (page, append = false) => {
-      if (append && fetchingRef.current) return;
-
+    async (page = 1) => {
       const requestId = ++requestIdRef.current;
 
-      fetchingRef.current = true;
+      requestedPageRef.current = page;
 
-      if (append) {
-        setLoadingMore(true);
-      } else {
-        setLoading(true);
-        setLoadingMore(false);
-        setProducts([]);
-
-        setPagination({
-          currentPage: 0,
-          totalPages: 0,
-          totalProducts: 0,
-          limit: LIMIT,
-        });
-      }
-
+      setLoading(true);
       setError("");
 
       try {
@@ -83,74 +79,97 @@ const useProducts = ({
           throw new Error("Invalid product response");
         }
 
-        if (append) {
-          setProducts((previousProducts) => {
-            const productMap = new Map(
-              previousProducts.map((product) => [product._id, product]),
-            );
+        // Adjust Page If It No Longer Exists
 
-            data.products.forEach((product) => {
-              productMap.set(product._id, product);
-            });
-
-            return Array.from(productMap.values());
-          });
-        } else {
-          setProducts(data.products);
+        if (page > 1 && page > data.pagination.totalPages) {
+          return fetchProducts(Math.max(1, data.pagination.totalPages));
         }
 
+        setProducts(data.products);
         setPagination(data.pagination);
       } catch (error) {
         if (requestId !== requestIdRef.current) return;
 
-        setError(error.response?.data?.message || "Failed to fetch products");
+        setError(
+          error.response?.data?.message ||
+            error.message ||
+            "Failed to fetch products",
+        );
       } finally {
         if (requestId === requestIdRef.current) {
-          fetchingRef.current = false;
-
           setLoading(false);
-          setLoadingMore(false);
         }
       }
     },
     [search, category, minPrice, maxPrice, sort],
   );
 
+  // Initial Fetch, Filter Changes and Refresh
+
   useEffect(() => {
-    fetchProducts(1);
+    const previousFilters = previousFiltersRef.current;
+
+    const filtersChanged =
+      previousFilters.search !== search ||
+      previousFilters.category !== category ||
+      previousFilters.minPrice !== minPrice ||
+      previousFilters.maxPrice !== maxPrice ||
+      previousFilters.sort !== sort;
+
+    previousFiltersRef.current = {
+      search,
+      category,
+      minPrice,
+      maxPrice,
+      sort,
+    };
+
+    const pageToFetch = filtersChanged ? 1 : requestedPageRef.current;
+
+    setProducts([]);
+
+    setPagination({
+      currentPage: 0,
+      totalPages: 0,
+      totalProducts: 0,
+      limit: LIMIT,
+    });
+
+    fetchProducts(pageToFetch);
 
     return () => {
       requestIdRef.current++;
-      fetchingRef.current = false;
     };
-  }, [fetchProducts, refreshKey]);
+  }, [fetchProducts, refreshKey, search, category, minPrice, maxPrice, sort]);
 
-  const hasMore = pagination.currentPage < pagination.totalPages;
+  // Change Page
 
-  const loadMore = useCallback(() => {
-    if (loading || loadingMore || !hasMore || error || fetchingRef.current) {
-      return;
-    }
+  const changePage = useCallback(
+    (page) => {
+      if (
+        !Number.isInteger(page) ||
+        page < 1 ||
+        page > pagination.totalPages ||
+        page === pagination.currentPage ||
+        loading
+      ) {
+        return;
+      }
 
-    fetchProducts(pagination.currentPage + 1, true);
-  }, [
-    loading,
-    loadingMore,
-    hasMore,
-    error,
-    pagination.currentPage,
-    fetchProducts,
-  ]);
+      fetchProducts(page);
+    },
+    [pagination.currentPage, pagination.totalPages, loading, fetchProducts],
+  );
+
+  // Retry Failed Request
 
   const retry = () => {
-    if (fetchingRef.current) return;
+    if (loading) return;
 
-    if (pagination.currentPage > 0) {
-      fetchProducts(pagination.currentPage + 1, true);
-    } else {
-      setRefreshKey((previous) => previous + 1);
-    }
+    fetchProducts(requestedPageRef.current);
   };
+
+  // Refresh Products
 
   const refreshProducts = () => {
     setRefreshKey((previous) => previous + 1);
@@ -159,11 +178,9 @@ const useProducts = ({
   return {
     products,
     loading,
-    loadingMore,
     error,
     pagination,
-    hasMore,
-    loadMore,
+    changePage,
     retry,
     refreshProducts,
   };

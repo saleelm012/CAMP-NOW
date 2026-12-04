@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 
 import { useLocation, useNavigationType } from "react-router-dom";
 
@@ -9,19 +9,35 @@ const useShopRestoration = () => {
 
   const navigationType = useNavigationType();
 
+  // Get Previously Saved Shop State
+
   const [savedState] = useState(() => {
     if (navigationType !== "POP") return null;
 
     return getShopState(location.key);
   });
 
+  // Restoration Status
+
   const [isRestoring, setIsRestoring] = useState(Boolean(savedState));
 
-  const initialPageCount = savedState?.loadedPages || 1;
+  // Initial Values
+
+  const initialPage = savedState?.currentPage || 1;
 
   const initialMobileFilters = savedState?.showMobileFilters || false;
 
+  const initialSearch = savedState?.search || "";
+
+  const initialSort = savedState?.sort || "latest";
+
+  const initialPriceRange = savedState?.priceRange || null;
+
+  // Prevent Duplicate Scroll Restoration
+
   const restoredRef = useRef(false);
+
+  // Disable Browser Automatic Scroll Restoration
 
   useEffect(() => {
     const previousValue = window.history.scrollRestoration;
@@ -33,13 +49,26 @@ const useShopRestoration = () => {
     };
   }, []);
 
-  const saveState = ({ loadedPages, showMobileFilters }) => {
+  // Save Current Shop State
+
+  const saveState = ({
+    currentPage,
+    showMobileFilters,
+    search,
+    sort,
+    priceRange,
+  }) => {
     saveShopState(location.key, {
       scrollY: window.scrollY,
-      loadedPages: Math.max(1, loadedPages),
+      currentPage: Math.max(1, currentPage || 1),
       showMobileFilters,
+      search,
+      sort,
+      priceRange,
     });
   };
+
+  // Restore Previous Scroll Position
 
   const restoreScroll = () => {
     if (!savedState || restoredRef.current) return;
@@ -56,8 +85,11 @@ const useShopRestoration = () => {
   };
 
   return {
-    initialPageCount,
+    initialPage,
     initialMobileFilters,
+    initialSearch,
+    initialSort,
+    initialPriceRange,
     isRestoring,
     saveState,
     restoreScroll,

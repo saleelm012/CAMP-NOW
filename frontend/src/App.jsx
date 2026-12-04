@@ -19,6 +19,7 @@ import AddAddress from "./features/profile/pages/AddAddress";
 import EditAddress from "./features/profile/pages/EditAddress";
 import PublicRoute from "./features/auth/components/PublicRoute";
 
+
 import AdminLogin from "./features/admin/pages/AdminLogin";
 import AdminDashboard from "./features/admin/pages/AdminDashboard";
 import AdminProtectedRoute from "./features/admin/components/AdminProtectedRoute";
@@ -30,6 +31,7 @@ import Products from "./features/admin/pages/Products";
 import AddProduct from "./features/admin/pages/AddProduct";
 import EditProduct from "./features/admin/pages/EditProduct";
 import Offers from "./features/admin/pages/Offers";
+import Wishlist from "./features/wishlist/pages/Wishlist";
 
 // Customer Categories
 import CustomerCategories from "./features/category/pages/Categories";
@@ -70,6 +72,8 @@ function App() {
               {/* Customer Product Listing */}
 
               <Route path="/shop" element={<Shop />} />
+
+              <Route path="/wishlist" element={<Wishlist />} />
 
               {/* Customer Product Details */}
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useLayoutEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Package,
@@ -6,7 +6,6 @@ import {
   AlertCircle,
   RefreshCw,
   SlidersHorizontal,
-  CheckCircle2,
 } from "lucide-react";
 
 import ProductCard from "../components/ProductCard";
@@ -14,10 +13,11 @@ import ProductSkeleton from "../components/ProductSkeleton";
 import ProductFilters from "../components/ProductFilters";
 import ProductSort from "../components/ProductSort";
 import ProductSearch from "../components/ProductSearch";
+import Pagination from "../components/Pagination";
 
 import useProducts from "../hooks/useProducts";
 import useDebounce from "../hooks/useDebounce";
-import useInfiniteScroll from "../hooks/useInfiniteScroll";
+import useShopRestoration from "../hooks/useShopRestoration";
 
 import useCategories from "../../category/hooks/useCategories";
 
@@ -34,15 +34,31 @@ function Shop() {
 
   const selectedCategory = searchParams.get("category") || "";
 
+  // Shop State Restoration
+
+  const {
+    initialPage,
+    initialMobileFilters,
+    initialSearch,
+    initialSort,
+    initialPriceRange,
+    isRestoring,
+    saveState,
+    restoreScroll,
+  } = useShopRestoration();
+
   // Search, Sorting and Filter States
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
 
-  const [sort, setSort] = useState("latest");
+  const [sort, setSort] = useState(initialSort);
 
-  const [priceRange, setPriceRange] = useState(DEFAULT_PRICE_RANGE);
+  const [priceRange, setPriceRange] = useState(
+    initialPriceRange || DEFAULT_PRICE_RANGE,
+  );
 
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] =
+    useState(initialMobileFilters);
 
   // Debounced Search
 
@@ -59,32 +75,73 @@ function Shop() {
 
   // Fetch Products
 
-  const {
-    products,
-    loading,
-    loadingMore,
-    error,
-    pagination,
-    hasMore,
-    loadMore,
-    retry,
-  } = useProducts({
-    search: debouncedSearch,
-    category: selectedCategory,
-    minPrice: priceRange.minPrice,
-    maxPrice: priceRange.maxPrice,
-    sort,
-  });
+  const { products, loading, error, pagination, changePage, retry } =
+    useProducts({
+      search: debouncedSearch,
+      category: selectedCategory,
+      minPrice: priceRange.minPrice,
+      maxPrice: priceRange.maxPrice,
+      sort,
+      initialPage,
+    });
 
-  // Infinite Scroll
+  // Restore Scroll Position
 
-  const sentinelRef = useInfiniteScroll({
-    hasMore,
+  useLayoutEffect(() => {
+    if (
+      isRestoring &&
+      !loading &&
+      !error &&
+      !categoriesLoading &&
+      pagination.currentPage > 0
+    ) {
+      restoreScroll();
+    }
+  }, [
+    isRestoring,
     loading,
-    loadingMore,
     error,
-    loadMore,
-  });
+    categoriesLoading,
+    pagination.currentPage,
+    restoreScroll,
+  ]);
+
+  // Save Current Shop State
+
+  const handleSaveShopState = () => {
+    if (loading || error || isRestoring || pagination.currentPage < 1) {
+      return;
+    }
+
+    saveState({
+      currentPage: pagination.currentPage,
+      showMobileFilters,
+      search: debouncedSearch,
+      sort,
+      priceRange,
+    });
+  };
+
+  // Handle Pagination Change
+
+  const handlePageChange = (page) => {
+    if (
+      loading ||
+      page === pagination.currentPage ||
+      page < 1 ||
+      page > pagination.totalPages
+    ) {
+      return;
+    }
+
+    changePage(page);
+
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant",
+    });
+  };
 
   // Category Change
 
@@ -137,6 +194,7 @@ function Shop() {
 
         <div className="relative mb-6 overflow-hidden rounded-2xl border border-neutral-800/80 bg-[#0B1324] p-5 shadow-md shadow-black/10 sm:p-7">
           {/* Complementary Stadium-to-Crimson Gradient Backdrop */}
+
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -145,10 +203,12 @@ function Shop() {
                 "linear-gradient(105deg, #0B1324 0%, #0E101C 48%, #340C18 78%, #7E1326 100%)",
             }}
           />
+
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#C81E3A]/25 blur-3xl"
           />
+
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 right-0 w-72 opacity-25"
@@ -169,7 +229,8 @@ function Shop() {
               </h1>
 
               <p className="mt-1.5 text-sm text-neutral-300/85">
-                Discover authentic football jerseys, matchday boots, accessories, and training kits.
+                Discover authentic football jerseys, matchday boots,
+                accessories, and training kits.
               </p>
             </div>
 
@@ -204,7 +265,7 @@ function Shop() {
             id="shop-filters"
             className={`${
               showMobileFilters ? "block" : "hidden"
-            } lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:rounded-2xl lg:[&::-webkit-scrollbar]:hidden lg:[scrollbar-width:none]`}
+            } lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:rounded-2xl lg:[&::-webkit-scrollbar]:hidden lg:scrollbar-none`}
           >
             {categoriesLoading ? (
               <div className="mb-3 rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-500 shadow-2xs">
@@ -253,7 +314,7 @@ function Shop() {
                 >
                   {loading ? (
                     "Loading products..."
-                  ) : error && products.length === 0 ? (
+                  ) : error ? (
                     "Products unavailable"
                   ) : (
                     <>
@@ -270,17 +331,19 @@ function Shop() {
               <ProductSort sort={sort} onSortChange={setSort} />
             </div>
 
-            {/* Initial Loading */}
+            {/* Loading */}
 
             {loading ? (
               <div className="grid grid-cols-2 gap-3.5 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
-                {Array.from({ length: 12 }).map((_, index) => (
+                {Array.from({
+                  length: pagination.limit,
+                }).map((_, index) => (
                   <ProductSkeleton key={index} />
                 ))}
               </div>
-            ) : /* Initial Error */
+            ) : error ? (
+              /* Error */
 
-            error && products.length === 0 ? (
               <div
                 role="alert"
                 className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-xs"
@@ -304,9 +367,9 @@ function Shop() {
                   Try Again
                 </button>
               </div>
-            ) : /* Empty Products */
+            ) : products.length === 0 ? (
+              /* Empty Products */
 
-            products.length === 0 ? (
               <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-xs">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                   <PackageSearch size={30} />
@@ -317,7 +380,8 @@ function Shop() {
                 </h2>
 
                 <p className="mt-2 max-w-sm text-sm text-gray-500">
-                  Try adjusting your search query, category, or price range filters.
+                  Try adjusting your search query, category, or price range
+                  filters.
                 </p>
 
                 <button
@@ -334,62 +398,18 @@ function Shop() {
               <>
                 <div className="grid grid-cols-2 gap-3.5 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
                   {products.map((product) => (
-                    <ProductCard key={product._id} product={product} />
+                    <div key={product._id} onClickCapture={handleSaveShopState}>
+                      <ProductCard product={product} />
+                    </div>
                   ))}
-
-                  {/* Infinite Scroll Skeletons */}
-
-                  {loadingMore &&
-                    Array.from({ length: 6 }).map((_, index) => (
-                      <ProductSkeleton key={`loading-${index}`} />
-                    ))}
                 </div>
 
-                {/* Additional Loading Error */}
+                {/* Pagination */}
 
-                {error && (
-                  <div
-                    role="alert"
-                    className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-center"
-                  >
-                    <p className="text-sm font-medium text-red-600">{error}</p>
-
-                    <button
-                      type="button"
-                      onClick={retry}
-                      className="mt-3 cursor-pointer text-sm font-bold text-[#8B1D2C] hover:underline"
-                    >
-                      Try Again
-                    </button>
-                  </div>
-                )}
-
-                {/* Infinite Scroll Sentinel */}
-
-                <div ref={sentinelRef} className="h-1" aria-hidden="true" />
-
-                {/* Loading More Message */}
-
-                {loadingMore && (
-                  <p
-                    role="status"
-                    className="mt-6 text-center text-sm font-medium text-gray-500"
-                  >
-                    Loading more products...
-                  </p>
-                )}
-
-                {/* End of Products */}
-
-                {!hasMore && !loadingMore && !error && (
-                  <div className="mt-10 flex items-center justify-center gap-2 border-t border-gray-200/80 pt-6 text-gray-400">
-                    <CheckCircle2 size={18} className="text-emerald-500" />
-
-                    <p className="text-sm font-medium">
-                      You've viewed all products
-                    </p>
-                  </div>
-                )}
+                <Pagination
+                  pagination={pagination}
+                  onPageChange={handlePageChange}
+                />
               </>
             )}
           </section>

@@ -1,4 +1,5 @@
 import { CheckCircle2, Tag } from "lucide-react";
+import WishlistButton from "../../wishlist/components/WishlistButton";
 
 const formatPrice = (price) => {
   return new Intl.NumberFormat("en-IN", {
@@ -44,7 +45,9 @@ function ProductInformation({ product, children }) {
         >
           <span
             className={`h-2 w-2 rounded-full ${
-              product.isAvailable ? "bg-emerald-500" : "bg-red-500"
+              product.isAvailable
+                ? "bg-emerald-500"
+                : "bg-red-500"
             }`}
           />
 
@@ -105,11 +108,17 @@ function ProductInformation({ product, children }) {
         </div>
       )}
 
-      {/* Variant Selection & Future Cart Actions */}
+      {/* Variant Selection & Product Actions */}
 
       {children && (
-        <div className="border-y border-gray-100 py-6">{children}</div>
+        <div className="border-y border-gray-100 py-6">
+          {children}
+        </div>
       )}
+
+      {/* Wishlist Action */}
+
+      <WishlistButton productId={product._id} />
 
       {/* Product Description */}
 

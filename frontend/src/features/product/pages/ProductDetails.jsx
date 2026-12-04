@@ -12,6 +12,9 @@ import ProductInformation from "../components/ProductInformation";
 import ProductBreadcrumbs from "../components/ProductBreadcrumbs";
 import RelatedProducts from "../components/RelatedProducts";
 import ProductDetailsSkeleton from "../components/ProductDetailsSkeleton";
+import QuantitySelector from "../components/QuantitySelector";
+
+import AddToCartButton from "../../cart/components/AddToCartButton";
 
 import { useNotification } from "../../../context/NotificationContext";
 
@@ -41,6 +44,10 @@ function ProductDetailsContent({ productId }) {
   const [selectedColor, setSelectedColor] = useState("");
 
   const [selectedSize, setSelectedSize] = useState("");
+
+  // Quantity State
+
+  const [quantity, setQuantity] = useState(1);
 
   // Image Zoom State
 
@@ -82,6 +89,8 @@ function ProductDetailsContent({ productId }) {
     setSelectedColor(firstAvailableVariant?.color || "");
 
     setSelectedSize("");
+
+    setQuantity(1);
   }, [product]);
 
   // Color Change
@@ -92,11 +101,15 @@ function ProductDetailsContent({ productId }) {
     setSelectedColor(color);
 
     setSelectedSize("");
+
+    setQuantity(1);
   };
 
   // Size Change
 
   const handleSizeChange = (size) => {
+    if (size === selectedSize) return;
+
     const variant = product?.variants.find(
       (variant) =>
         variant.color === selectedColor &&
@@ -107,6 +120,8 @@ function ProductDetailsContent({ productId }) {
     if (!variant) return;
 
     setSelectedSize(size);
+
+    setQuantity(1);
   };
 
   // Identify Selected Variant
@@ -117,6 +132,22 @@ function ProductDetailsContent({ productId }) {
       variant.size === selectedSize &&
       variant.stock > 0,
   );
+
+  // Quantity Change
+
+  const handleQuantityChange = (newQuantity) => {
+    if (!selectedVariant) return;
+
+    if (
+      !Number.isSafeInteger(newQuantity) ||
+      newQuantity < 1 ||
+      newQuantity > selectedVariant.stock
+    ) {
+      return;
+    }
+
+    setQuantity(newQuantity);
+  };
 
   // Identify Color Specific Images
 
@@ -138,7 +169,7 @@ function ProductDetailsContent({ productId }) {
   if (loading || isUnavailable) {
     return (
       <main className="min-h-screen bg-[#FBFBFC]">
-        <div className="mx-auto w-full max-w-[1920px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <ProductDetailsSkeleton />
         </div>
       </main>
@@ -187,17 +218,17 @@ function ProductDetailsContent({ productId }) {
 
   return (
     <main className="min-h-screen bg-[#FBFBFC]">
-      <div className="mx-auto w-full max-w-[1920px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Breadcrumb Navigation */}
 
         <ProductBreadcrumbs product={product} />
 
         {/* Main Product Layout */}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:gap-10">
           {/* Product Image Gallery */}
 
-          <div className="min-w-0 lg:col-span-6">
+          <div className="min-w-0">
             <div className="lg:sticky lg:top-24">
               <ProductGallery
                 images={product.images}
@@ -210,7 +241,7 @@ function ProductDetailsContent({ productId }) {
 
           {/* Product Information */}
 
-          <div className="min-w-0 lg:col-span-6">
+          <div className="min-w-0">
             <ProductInformation product={product}>
               {/* Color & Size Selection */}
 
@@ -220,6 +251,23 @@ function ProductDetailsContent({ productId }) {
                 selectedSize={selectedSize}
                 onColorChange={handleColorChange}
                 onSizeChange={handleSizeChange}
+              />
+
+              {/* Quantity Selection */}
+
+              <QuantitySelector
+                quantity={quantity}
+                maxQuantity={selectedVariant?.stock || 0}
+                onQuantityChange={handleQuantityChange}
+                disabled={!selectedVariant}
+              />
+
+              {/* Add to Cart */}
+
+              <AddToCartButton
+                productId={product._id}
+                selectedVariant={selectedVariant}
+                quantity={quantity}
               />
             </ProductInformation>
           </div>

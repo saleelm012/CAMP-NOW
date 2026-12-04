@@ -3,27 +3,72 @@ import {
   UserRound,
   ShoppingCart,
   Heart,
-  Search,
   ChevronDown,
   Package,
   MapPin,
   Lock,
+  LogOut,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
+
+import { Link, useNavigate, useLocation } from "react-router-dom";
+
 import api from "../../axios/axios";
 
 import useWishlist from "../../features/wishlist/hooks/useWishlist";
+import useCart from "../../features/cart/hooks/useCart";
+
+import ProductSearch from "../../features/product/components/ProductSearch";
 
 function Navbar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [user, setUser] = useState(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Global Search State
+
+  const isShopPage = location.pathname === "/shop";
+
+  const searchParams = new URLSearchParams(location.search);
+
+  const search = isShopPage ? searchParams.get("search") || "" : "";
+
+  // Global Search Handler
+
+  const handleSearchChange = (value) => {
+    const params = isShopPage
+      ? new URLSearchParams(location.search)
+      : new URLSearchParams();
+
+    if (value) {
+      params.set("search", value);
+    } else {
+      params.delete("search");
+    }
+
+    const query = params.toString();
+
+    navigate(
+      {
+        pathname: "/shop",
+        search: query ? `?${query}` : "",
+      },
+      {
+        replace: isShopPage,
+      },
+    );
+  };
 
   // Wishlist State
 
   const { wishlistCount, loading, error } = useWishlist();
+
+  // Cart State
+
+  const { cartCount, loading: cartLoading, error: cartError } = useCart();
+
+  // Fetch User
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -37,6 +82,8 @@ function Navbar() {
 
     fetchUser();
   }, []);
+
+  // Logout
 
   const handleLogout = async () => {
     try {
@@ -90,10 +137,12 @@ function Navbar() {
         />
       </div>
 
-      <div className="relative mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-3 sm:h-18 sm:gap-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+      {/* Main Navbar Container */}
+
+      <div className="relative mx-auto flex min-h-16 w-full max-w-[1920px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:min-h-18 sm:gap-4 sm:px-6 lg:flex-nowrap lg:px-8">
         {/* Store Name & Crest */}
 
-        <div className="flex items-center justify-self-start">
+        <div className="flex shrink-0 items-center justify-self-start">
           <Link
             to="/home"
             className="group inline-flex shrink-0 items-center gap-2.5 sm:gap-3"
@@ -160,7 +209,7 @@ function Navbar() {
 
         {/* Navigation Links */}
 
-        <div className="flex items-center justify-center gap-3 sm:gap-7 lg:gap-10">
+        <div className="flex shrink-0 items-center justify-center gap-3 sm:gap-7 lg:ml-6 lg:mr-auto lg:gap-8">
           <Link
             to="/home"
             className="relative py-2 text-xs font-semibold tracking-wide text-white/85 transition-colors duration-200 hover:text-white after:absolute after:bottom-0 after:left-0 after:h-0.75 after:w-0 after:rounded-full after:bg-[#D11F3A] after:transition-all after:duration-200 hover:after:w-full sm:text-sm"
@@ -183,15 +232,15 @@ function Navbar() {
           </Link>
         </div>
 
+        {/* Global Search Bar */}
+
+        <div className="order-last w-full min-w-0 pt-1 lg:order-0 lg:mx-4 lg:w-auto lg:max-w-sm lg:flex-1 lg:pt-0 xl:max-w-md">
+          <ProductSearch search={search} onSearchChange={handleSearchChange} />
+        </div>
+
         {/* Navigation Icons */}
 
-        <div className="flex items-center justify-end gap-1.5 justify-self-end sm:gap-2.5">
-          {/* Search Icon */}
-
-          <div className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/6 text-white/90 transition-all duration-200 hover:border-white/35 hover:bg-white/14 hover:text-white sm:h-10 sm:w-10">
-            <Search size={17} strokeWidth={1.8} className="sm:h-4.5 sm:w-4.5" />
-          </div>
-
+        <div className="flex shrink-0 items-center justify-end gap-1.5 justify-self-end sm:gap-2.5">
           {/* Wishlist Button */}
 
           <button
@@ -215,15 +264,32 @@ function Navbar() {
             )}
           </button>
 
-          {/* Shopping Cart Icon */}
+          {/* Shopping Cart Button */}
 
-          <div className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/6 text-white/90 transition-all duration-200 hover:border-white/35 hover:bg-white/14 hover:text-white sm:h-10 sm:w-10">
+          <button
+            type="button"
+            onClick={() => navigate("/cart")}
+            aria-label={
+              cartLoading || cartError
+                ? "Shopping Cart"
+                : `Shopping Cart, ${cartCount} items`
+            }
+            className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/6 text-white/90 transition-all duration-200 hover:border-white/35 hover:bg-white/14 hover:text-white sm:h-10 sm:w-10"
+          >
             <ShoppingCart
               size={17}
               strokeWidth={1.8}
               className="sm:h-4.5 sm:w-4.5"
             />
-          </div>
+
+            {/* Cart Count Badge */}
+
+            {!cartLoading && !cartError && cartCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#C81E3A] px-1 text-[10px] font-bold text-white ring-2 ring-[#0A0E17]">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+          </button>
 
           <div className="mx-0.5 hidden h-6 w-px bg-white/25 sm:block" />
 

@@ -25,7 +25,7 @@ function ProductDetailsSkeleton() {
 
       {/* Main Product Layout */}
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-14">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:gap-10">
         {/* Gallery Skeleton */}
 
         <div className="space-y-4">

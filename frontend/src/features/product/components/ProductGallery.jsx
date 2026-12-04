@@ -45,9 +45,9 @@ function GalleryContent({ images, productName, onZoom }) {
             type="button"
             onClick={() => onZoom(activeImage)}
             aria-label="Zoom product image"
-            className="absolute bottom-3.5 right-3.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/95 text-gray-700 shadow-md backdrop-blur-xs transition hover:border-[#8B1D2C]/50 hover:text-[#8B1D2C]"
+            className="absolute bottom-3.5 right-3.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-[#0B1324]/85 text-white shadow-md backdrop-blur-xs transition hover:bg-[#8B1D2C]"
           >
-            <ZoomIn size={19} />
+            <ZoomIn size={18} />
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 // Cart Item Schema
+
 const cartItemSchema = new mongoose.Schema({
   product: {
     type: mongoose.Schema.Types.ObjectId,
@@ -17,12 +18,13 @@ const cartItemSchema = new mongoose.Schema({
     type: Number,
     required: true,
     min: 1,
-    validate: Number.isSafeInteger,
     default: 1,
+    validate: Number.isSafeInteger,
   },
 });
 
 // Cart Schema
+
 const cartSchema = new mongoose.Schema(
   {
     user: {

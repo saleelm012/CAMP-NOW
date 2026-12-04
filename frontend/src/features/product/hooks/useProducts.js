@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getCustomerProducts } from "../services/productService";
 
-const LIMIT = 12;
+const DEFAULT_LIMIT = 12;
 
 const useProducts = ({
   search = "",
@@ -10,6 +10,7 @@ const useProducts = ({
   maxPrice = null,
   sort = "latest",
   initialPage = 1,
+  limit = DEFAULT_LIMIT,
 } = {}) => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +20,7 @@ const useProducts = ({
     currentPage: 0,
     totalPages: 0,
     totalProducts: 0,
-    limit: LIMIT,
+    limit,
   });
 
   const [refreshKey, setRefreshKey] = useState(0);
@@ -35,6 +36,7 @@ const useProducts = ({
     minPrice,
     maxPrice,
     sort,
+    limit,
   });
 
   // Fetch Products
@@ -51,7 +53,7 @@ const useProducts = ({
       try {
         const params = {
           page,
-          limit: LIMIT,
+          limit,
           sort,
         };
 
@@ -101,7 +103,7 @@ const useProducts = ({
         }
       }
     },
-    [search, category, minPrice, maxPrice, sort],
+    [search, category, minPrice, maxPrice, sort, limit],
   );
 
   // Initial Fetch, Filter Changes and Refresh
@@ -114,7 +116,8 @@ const useProducts = ({
       previousFilters.category !== category ||
       previousFilters.minPrice !== minPrice ||
       previousFilters.maxPrice !== maxPrice ||
-      previousFilters.sort !== sort;
+      previousFilters.sort !== sort ||
+      previousFilters.limit !== limit;
 
     previousFiltersRef.current = {
       search,
@@ -122,6 +125,7 @@ const useProducts = ({
       minPrice,
       maxPrice,
       sort,
+      limit,
     };
 
     const pageToFetch = filtersChanged ? 1 : requestedPageRef.current;
@@ -132,7 +136,7 @@ const useProducts = ({
       currentPage: 0,
       totalPages: 0,
       totalProducts: 0,
-      limit: LIMIT,
+      limit,
     });
 
     fetchProducts(pageToFetch);
@@ -140,7 +144,16 @@ const useProducts = ({
     return () => {
       requestIdRef.current++;
     };
-  }, [fetchProducts, refreshKey, search, category, minPrice, maxPrice, sort]);
+  }, [
+    fetchProducts,
+    refreshKey,
+    search,
+    category,
+    minPrice,
+    maxPrice,
+    sort,
+    limit,
+  ]);
 
   // Change Page
 

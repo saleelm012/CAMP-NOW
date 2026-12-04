@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
 import VerifyOtp from "./features/auth/pages/VerifyOtp";
-import Home from "./features/auth/pages/home";
+import Home from "./features/home/pages/Home";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import VerifyResetOtp from "./features/auth/pages/VerifyResetOtp";
@@ -32,6 +32,7 @@ import AddProduct from "./features/admin/pages/AddProduct";
 import EditProduct from "./features/admin/pages/EditProduct";
 import Offers from "./features/admin/pages/Offers";
 import Wishlist from "./features/wishlist/pages/Wishlist";
+import Cart from "./features/cart/pages/Cart";
 
 // Customer Categories
 import CustomerCategories from "./features/category/pages/Categories";
@@ -74,6 +75,8 @@ function App() {
               <Route path="/shop" element={<Shop />} />
 
               <Route path="/wishlist" element={<Wishlist />} />
+
+              <Route path="/cart" element={<Cart />} />
 
               {/* Customer Product Details */}
 

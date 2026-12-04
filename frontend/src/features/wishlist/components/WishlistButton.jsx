@@ -18,15 +18,15 @@ function WishlistButton({ productId }) {
       onClick={() => toggleWishlist(productId)}
       disabled={loading || actionLoading || Boolean(error)}
       aria-pressed={wishlisted}
-      className={`flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-5 py-3.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 px-5 text-sm font-bold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
         wishlisted
-          ? "border-[#8B1D2C]/30 bg-[#8B1D2C]/5 text-[#8B1D2C]"
-          : "border-gray-300 bg-white text-gray-700 hover:border-[#8B1D2C] hover:bg-[#8B1D2C]/5 hover:text-[#8B1D2C]"
+          ? "border-[#8B1D2C]/35 bg-[#8B1D2C]/8 text-[#8B1D2C] shadow-2xs"
+          : "border-gray-200 bg-[#FBFBFC] text-gray-800 hover:border-[#8B1D2C]/60 hover:bg-[#8B1D2C]/5 hover:text-[#8B1D2C]"
       }`}
     >
       <Heart
-        size={20}
-        strokeWidth={1.8}
+        size={19}
+        strokeWidth={2}
         fill={wishlisted ? "currentColor" : "none"}
       />
 

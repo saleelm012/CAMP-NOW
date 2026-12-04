@@ -12,7 +12,6 @@ import ProductCard from "../components/ProductCard";
 import ProductSkeleton from "../components/ProductSkeleton";
 import ProductFilters from "../components/ProductFilters";
 import ProductSort from "../components/ProductSort";
-import ProductSearch from "../components/ProductSearch";
 import Pagination from "../components/Pagination";
 
 import useProducts from "../hooks/useProducts";
@@ -28,18 +27,18 @@ const DEFAULT_PRICE_RANGE = {
 };
 
 function Shop() {
-  // URL Category Parameter
+  // URL Search and Category Parameters
 
   const [searchParams, setSearchParams] = useSearchParams();
 
   const selectedCategory = searchParams.get("category") || "";
+  const search = searchParams.get("search") || "";
 
   // Shop State Restoration
 
   const {
     initialPage,
     initialMobileFilters,
-    initialSearch,
     initialSort,
     initialPriceRange,
     isRestoring,
@@ -47,9 +46,7 @@ function Shop() {
     restoreScroll,
   } = useShopRestoration();
 
-  // Search, Sorting and Filter States
-
-  const [search, setSearch] = useState(initialSearch);
+  // Sorting and Filter States
 
   const [sort, setSort] = useState(initialSort);
 
@@ -109,7 +106,13 @@ function Shop() {
   // Save Current Shop State
 
   const handleSaveShopState = () => {
-    if (loading || error || isRestoring || pagination.currentPage < 1) {
+    if (
+      loading ||
+      error ||
+      isRestoring ||
+      pagination.currentPage < 1 ||
+      search !== debouncedSearch
+    ) {
       return;
     }
 
@@ -127,6 +130,8 @@ function Shop() {
   const handlePageChange = (page) => {
     if (
       loading ||
+      isRestoring ||
+      !Number.isInteger(page) ||
       page === pagination.currentPage ||
       page < 1 ||
       page > pagination.totalPages
@@ -174,11 +179,15 @@ function Shop() {
   // Reset Everything
 
   const handleResetAll = () => {
-    setSearch("");
+    const params = new URLSearchParams(searchParams);
+
+    params.delete("search");
+    params.delete("category");
+
+    setSearchParams(params, { replace: true });
 
     setSort("latest");
-
-    handleClearFilters();
+    setPriceRange(DEFAULT_PRICE_RANGE);
   };
 
   // Selected Category Details
@@ -190,7 +199,7 @@ function Shop() {
   return (
     <main className="min-h-screen bg-[#FBFBFC]">
       <div className="mx-auto w-full max-w-[1920px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {/* Storefront Page Header & Search Strip */}
+        {/* Storefront Page Header */}
 
         <div className="relative mb-6 overflow-hidden rounded-2xl border border-neutral-800/80 bg-[#0B1324] p-5 shadow-md shadow-black/10 sm:p-7">
           {/* Complementary Stadium-to-Crimson Gradient Backdrop */}
@@ -232,12 +241,6 @@ function Shop() {
                 Discover authentic football jerseys, matchday boots,
                 accessories, and training kits.
               </p>
-            </div>
-
-            {/* Search Bar */}
-
-            <div className="w-full lg:max-w-xl">
-              <ProductSearch search={search} onSearchChange={setSearch} />
             </div>
           </div>
         </div>
@@ -398,8 +401,11 @@ function Shop() {
               <>
                 <div className="grid grid-cols-2 gap-3.5 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
                   {products.map((product) => (
-                    <div key={product._id} onClickCapture={handleSaveShopState}>
-                      <ProductCard product={product} />
+                    <div key={product._id}>
+                      <ProductCard
+                        product={product}
+                        onBeforeNavigate={handleSaveShopState}
+                      />
                     </div>
                   ))}
                 </div>

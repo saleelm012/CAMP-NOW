@@ -13,6 +13,7 @@ import offerRoutes from "./routes/offerRoutes.js";
 import customerCategoryRoutes from "./routes/customerCategoryRoutes.js";
 import customerProductRoutes from "./routes/customerProductRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
+import cartRoutes from "./routes/cartRoutes.js";
 
 import path from "node:path";
 import multer from "multer";
@@ -58,6 +59,9 @@ app.use("/api/products", customerProductRoutes);
 
 // Wishlist Management Routes
 app.use("/api/wishlist", wishlistRoutes);
+
+// Cart Management Routes
+app.use("/api/cart", cartRoutes);
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

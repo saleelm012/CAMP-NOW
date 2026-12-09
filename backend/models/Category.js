@@ -56,11 +56,18 @@ const categorySchema = new mongoose.Schema(
   },
 );
 
-// Case-insensitive unique index
+// Case-insensitive partial unique index
 categorySchema.index(
   { name: 1 },
   {
+    name: "category_name_partial_unique",
+
     unique: true,
+
+    partialFilterExpression: {
+      isDeleted: false,
+    },
+
     collation: {
       locale: "en",
       strength: 2,

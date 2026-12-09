@@ -13,17 +13,7 @@ import { useNotification } from "../../../context/NotificationContext";
 import { validateProduct } from "../utils/productValidation";
 import { buildProductFormData } from "../utils/productFormData";
 
-function createEmptyVariant() {
-  return {
-    id: crypto.randomUUID(),
-    color: "",
-    colorCode: "",
-    size: "",
-    stock: "",
-    images: [],
-  };
-}
-
+// Initial form values
 function createInitialValues() {
   return {
     name: "",
@@ -31,13 +21,14 @@ function createInitialValues() {
     category: "",
     price: "",
     images: [],
-    variants: [createEmptyVariant()],
+    variants: [],
     highlights: [],
     isPublished: false,
     __v: null,
   };
 }
 
+// Normalize existing product
 function normalizeProduct(product) {
   return {
     name: product.name || "",
@@ -62,6 +53,7 @@ function normalizeProduct(product) {
   };
 }
 
+// Fetch active categories
 async function fetchActiveCategories() {
   let page = 1;
   let totalPages = 1;

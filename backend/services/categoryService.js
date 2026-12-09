@@ -1,4 +1,6 @@
+import mongoose from "mongoose";
 import Category from "../models/Category.js";
+import Product from "../models/Product.js";
 
 import { uploadImage, deleteImage } from "./imageService.js";
 
@@ -35,6 +37,7 @@ export const createCategory = async (data, file) => {
 
   const existingCategory = await Category.findOne({
     name: normalizedName,
+    isDeleted: false,
   }).collation({
     locale: "en",
     strength: 2,
@@ -138,6 +141,7 @@ export const updateCategory = async (id, data, file) => {
   // Check duplicate category name
   const existingCategory = await Category.findOne({
     name: normalizedName,
+    isDeleted: false,
     _id: { $ne: id },
   }).collation({
     locale: "en",
@@ -226,33 +230,66 @@ export const updateCategory = async (id, data, file) => {
   }
 };
 
-// 4. Soft delete category
+// 4. Soft delete category and related products
 export const softDeleteCategory = async (id) => {
-  const category = await Category.findOneAndUpdate(
-    {
-      _id: id,
-      isDeleted: false,
-    },
-    {
-      $set: {
-        isDeleted: true,
-        isActive: false,
-      },
-      $inc: {
-        __v: 1,
-      },
-    },
-    {
-      new: true,
-      runValidators: true,
-    },
-  );
+  const session = await mongoose.startSession();
 
-  if (!category) {
-    const error = new Error("Category not found");
-    error.statusCode = 404;
-    throw error;
+  try {
+    const deletedCategory = await session.withTransaction(async () => {
+      // Soft delete category
+      const category = await Category.findOneAndUpdate(
+        {
+          _id: id,
+          isDeleted: false,
+        },
+        {
+          $set: {
+            isDeleted: true,
+            isActive: false,
+          },
+          $inc: {
+            __v: 1,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
+
+      if (!category) {
+        const error = new Error("Category not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      // Cascade soft delete all related products
+      await Product.updateMany(
+        {
+          category: id,
+          isDeleted: false,
+        },
+        {
+          $set: {
+            isDeleted: true,
+            isPublished: false,
+          },
+          $inc: {
+            __v: 1,
+          },
+        },
+        {
+          session,
+          runValidators: true,
+        },
+      );
+
+      return category;
+    });
+
+    return deletedCategory;
+  } finally {
+    await session.endSession();
   }
-
-  return category;
 };

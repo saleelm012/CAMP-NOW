@@ -46,7 +46,9 @@ export function validateProduct(formData) {
   }
 
   const variantCombinations = new Set();
-  let totalNewVariantImages = 0;
+
+  // Track unique new variant image files
+  const newVariantImageFiles = new Set();
 
   variants.forEach((variant, index) => {
     const color = variant.color?.trim().toLowerCase() || "";
@@ -80,8 +82,7 @@ export function validateProduct(formData) {
     if (String(variant.stock ?? "").trim() === "") {
       errors[`${prefix}.stock`] = "Stock is required.";
     } else if (!Number.isSafeInteger(stock) || stock < 0) {
-      errors[`${prefix}.stock`] =
-        "Stock must be a non-negative whole number.";
+      errors[`${prefix}.stock`] = "Stock must be a non-negative whole number.";
     }
 
     // Duplicate color and size validation
@@ -98,18 +99,19 @@ export function validateProduct(formData) {
 
     // Individual variant image limit
     if (variantImages.length > 5) {
-      errors[`${prefix}.images`] =
-        "Maximum 5 images per variant are allowed.";
+      errors[`${prefix}.images`] = "Maximum 5 images per variant are allowed.";
     }
 
-    // Count newly selected variant images
-    totalNewVariantImages += variantImages.filter(
-      (image) => image.file
-    ).length;
+    // Collect unique newly selected variant image files
+    variantImages.forEach((image) => {
+      if (image.file) {
+        newVariantImageFiles.add(image.file);
+      }
+    });
   });
 
-  // Total new variant image limit
-  if (totalNewVariantImages > 15) {
+  // Total unique new variant image limit
+  if (newVariantImageFiles.size > 15) {
     errors.variants =
       "Maximum 15 new variant images can be uploaded at a time.";
   }

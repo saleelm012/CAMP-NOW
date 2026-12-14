@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 
-const CartSummary = ({ cart, actionLoading }) => {
+const CartSummary = ({ cart, actionLoading, onCheckout }) => {
   const {
     items,
     totalItems,
@@ -86,6 +86,7 @@ const CartSummary = ({ cart, actionLoading }) => {
 
       <button
         type="button"
+        onClick={onCheckout}
         disabled={
           actionLoading ||
           hasUnavailableItems ||

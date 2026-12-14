@@ -80,12 +80,14 @@ export const addToCart = async (userId, productId, variantId, quantity = 1) => {
 
 // Get Customer Cart
 
-export const getCart = async (userId) => {
+export const getCart = async (userId, session = null) => {
   validateId(userId, "user ID");
 
   const cart = await Cart.findOne({
     user: userId,
-  }).lean();
+  })
+    .session(session)
+    .lean();
 
   // Return Empty Cart
 
@@ -106,6 +108,7 @@ export const getCart = async (userId) => {
     isPublished: true,
     isDeleted: false,
   })
+    .session(session)
     .select("name price category images variants")
     .populate({
       path: "category",
@@ -114,6 +117,9 @@ export const getCart = async (userId) => {
         isDeleted: false,
       },
       select: "name",
+      options: {
+        session,
+      },
     })
     .lean();
 
@@ -125,7 +131,10 @@ export const getCart = async (userId) => {
 
   // Apply Current Offers and Pricing
 
-  const pricedProducts = await applyPricingToProducts(availableProducts);
+  const pricedProducts = await applyPricingToProducts(
+    availableProducts,
+    session,
+  );
 
   // Return Formatted Cart
 

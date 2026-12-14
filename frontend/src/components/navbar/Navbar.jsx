@@ -344,11 +344,17 @@ function Navbar() {
                   <span>My Profile</span>
                 </Link>
 
+                {/* My Orders */}
+
                 <button
-                  disabled
-                  className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-neutral-500"
+                  type="button"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    navigate("/my-orders");
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-[#C81E3A]/20 hover:text-white"
                 >
-                  <Package size={17} />
+                  <Package size={17} className="text-[#E5A8B0]" />
                   <span>My Orders</span>
                 </button>
 

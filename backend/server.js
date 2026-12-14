@@ -14,6 +14,17 @@ import customerCategoryRoutes from "./routes/customerCategoryRoutes.js";
 import customerProductRoutes from "./routes/customerProductRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
+import checkoutRoutes from "./routes/checkoutRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
+
+// Admin Order Routes
+import adminOrderRoutes from "./routes/adminOrderRoutes.js";
+
+import razorpayWebhookRoutes from "./routes/razorpayWebhookRoutes.js";
+
+import { startWebhookRetryJob } from "./jobs/webhookRetryJob.js";
+
+import { startTestPaymentReconciliationJob } from "./jobs/testPaymentReconciliationJob.js";
 
 import path from "node:path";
 import multer from "multer";
@@ -27,12 +38,13 @@ app.use(
   }),
 );
 
+app.use("/api/webhooks/razorpay", razorpayWebhookRoutes);
+
 app.use(express.json());
 app.use(cookieParser());
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
-// console.log('first server')
 app.use("/api/auth", authRoutes);
 app.use("/api/addresses", addressRoutes);
 
@@ -51,6 +63,9 @@ app.use("/api/admin/products", productRoutes);
 // Offer Management Routes
 app.use("/api/admin/offers", offerRoutes);
 
+// Admin Order Management Routes
+app.use("/api/admin/orders", adminOrderRoutes);
+
 // Customer Category Routes
 app.use("/api/categories", customerCategoryRoutes);
 
@@ -62,6 +77,10 @@ app.use("/api/wishlist", wishlistRoutes);
 
 // Cart Management Routes
 app.use("/api/cart", cartRoutes);
+
+app.use("/api/checkout", checkoutRoutes);
+
+app.use("/api/orders", orderRoutes);
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -94,6 +113,29 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-connectDB();
+// Initialize Application
 
-app.listen(PORT, () => console.log(`port running ${PORT}`));
+const startServer = async () => {
+  try {
+    // Connect Database
+
+    await connectDB();
+
+    // Start HTTP Server
+
+    app.listen(PORT, () => {
+      console.log(`port running ${PORT}`);
+
+      // Start Background Workers
+
+      startWebhookRetryJob();
+      startTestPaymentReconciliationJob();
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+
+    process.exit(1);
+  }
+};
+
+startServer();

@@ -86,6 +86,22 @@ const Cart = () => {
     }
   };
 
+  // Proceed to Checkout
+
+  const handleCheckout = () => {
+    if (actionLoading || loading || error) return;
+
+    if (!cart?.items?.length) return;
+
+    const hasUnavailableItems = cart.items.some(
+      (item) => !item.isAvailable || !item.hasEnoughStock,
+    );
+
+    if (hasUnavailableItems) return;
+
+    navigate("/checkout");
+  };
+
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
@@ -180,7 +196,11 @@ const Cart = () => {
             {/* Order Summary */}
 
             <div className="lg:sticky lg:top-24">
-              <CartSummary cart={cart} actionLoading={actionLoading} />
+              <CartSummary
+                cart={cart}
+                actionLoading={actionLoading}
+                onCheckout={handleCheckout}
+              />
             </div>
           </div>
         )}

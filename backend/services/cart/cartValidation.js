@@ -2,12 +2,18 @@ import mongoose from "mongoose";
 import Product from "../../models/Product.js";
 import Category from "../../models/Category.js";
 
+import { ORDER_ERROR_CODES } from "../../constants/orderErrorCodes.js";
+
 // Create Cart Error
 
-export const createCartError = (message, statusCode) => {
+export const createCartError = (message, statusCode, errorCode = undefined) => {
   const error = new Error(message);
 
   error.statusCode = statusCode;
+
+  if (errorCode !== undefined) {
+    error.errorCode = errorCode;
+  }
 
   return error;
 };
@@ -34,7 +40,11 @@ export const validateStock = (quantity, stock) => {
   validateQuantity(quantity);
 
   if (quantity > stock) {
-    throw createCartError(`Only ${stock} units are available in stock`, 409);
+    throw createCartError(
+      `Only ${stock} units are available in stock`,
+      409,
+      ORDER_ERROR_CODES.INSUFFICIENT_STOCK,
+    );
   }
 };
 
@@ -79,7 +89,11 @@ export const getAvailableVariant = async (productId, variantId) => {
   // Check Stock Availability
 
   if (variant.stock <= 0) {
-    throw createCartError("Selected variant is out of stock", 409);
+    throw createCartError(
+      "Selected variant is out of stock",
+      409,
+      ORDER_ERROR_CODES.INSUFFICIENT_STOCK,
+    );
   }
 
   return { product, variant };

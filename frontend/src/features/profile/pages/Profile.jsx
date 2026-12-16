@@ -279,7 +279,11 @@ function Profile() {
                   <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-neutral-100 to-neutral-200/80 text-neutral-400">
                     {user.profileImage && !imageError ? (
                       <img
-                        src={`${SERVER_URL}${user.profileImage}`}
+                        src={
+                          /^https?:\/\//i.test(user.profileImage)
+                            ? user.profileImage
+                            : `${SERVER_URL}${user.profileImage}`
+                        }
                         alt="Profile"
                         onError={() => setImageError(true)}
                         className="h-full w-full object-cover"
@@ -424,8 +428,6 @@ function Profile() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 pl-15 sm:shrink-0 sm:pl-0">
-                    
-
                     {/* Change Email */}
                     {user.authProvider !== "google" && (
                       <button

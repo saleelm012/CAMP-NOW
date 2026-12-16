@@ -1,11 +1,23 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
-import { X, Wallet, Loader2, AlertCircle } from "lucide-react";
+import {
+  X,
+  Wallet,
+  Loader2,
+  AlertCircle,
+  CreditCard,
+  LockKeyhole,
+} from "lucide-react";
 
 import { formatCurrency } from "../utils/orderFormatters.js";
 
 const MAX_NOTE_LENGTH = 300;
+
+const REFUND_METHOD = Object.freeze({
+  ORIGINAL_PAYMENT: "original_payment",
+  WALLET: "wallet",
+});
 
 const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
   const [refundConfirmed, setRefundConfirmed] = useState(false);
@@ -14,13 +26,42 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
   const [error, setError] = useState("");
 
+  // Payment Method Validation
+
   const isCOD = order.paymentMethod === "COD";
 
   const isOnlinePayment = order.paymentMethod === "RAZORPAY";
 
   const isMock = isOnlinePayment && order.paymentProviderMode === "mock";
+
   const isTest = isOnlinePayment && order.paymentProviderMode === "test";
+
   const isSupported = isCOD || isTest;
+
+  // Customer Refund Preference
+
+  const refundMethod =
+    order.refundPreference?.method ?? REFUND_METHOD.ORIGINAL_PAYMENT;
+
+  const isValidRefundMethod =
+    Object.values(REFUND_METHOD).includes(refundMethod);
+
+  const isWalletRefund = refundMethod === REFUND_METHOD.WALLET;
+
+  // Backend-Driven Wallet Refund Eligibility
+
+  const canRefundToWallet =
+    isTest &&
+    isWalletRefund &&
+    order.refundOptions?.walletRefundEnabled === true &&
+    order.refundOptions?.canProcessWalletRefund === true;
+
+  const requiresConfirmation = isCOD || isWalletRefund;
+
+  const isRefundPending = order.paymentStatus === "refund_pending";
+
+  // Payment Label
+
   const paymentLabel = isCOD
     ? "Cash on Delivery"
     : isMock
@@ -28,13 +69,19 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
       : isTest
         ? "Razorpay Test Payment"
         : "Unknown provider";
-  const refundLabel = isCOD
-    ? "Record Test Refund"
-    : isMock
+
+  // Refund Button Label
+
+  const refundLabel =
+    !isSupported ||
+    !isValidRefundMethod ||
+    (isWalletRefund && !canRefundToWallet)
       ? "Refund Unavailable"
-      : isTest
-        ? "Simulate Test Refund"
-        : "Refund Unavailable";
+      : isCOD
+        ? "Record Test Refund"
+        : isWalletRefund
+          ? "Refund to Wallet"
+          : "Simulate Test Refund";
 
   // Handle Refund Submission
 
@@ -45,10 +92,14 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
     setError("");
 
-    if (order.paymentStatus !== "refund_pending") {
+    // Validate Refund Eligibility
+
+    if (!isRefundPending) {
       setError("This order is not eligible for refund");
       return;
     }
+
+    // Validate Payment Provider
 
     if (!isSupported) {
       setError(
@@ -56,8 +107,25 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
           ? "Legacy mock refunds are no longer supported."
           : "Unsupported or unknown payment provider",
       );
+
       return;
     }
+
+    // Validate Customer Refund Preference
+
+    if (!isValidRefundMethod) {
+      setError("Invalid customer refund preference");
+      return;
+    }
+
+    // Validate Wallet Refund
+
+    if (isWalletRefund && !canRefundToWallet) {
+      setError("Wallet refund is currently unavailable");
+      return;
+    }
+
+    // Validate Refund Note
 
     const normalizedNote = note.trim();
 
@@ -66,19 +134,31 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
       return;
     }
 
-    if (isCOD && !refundConfirmed) {
-      setError("Please confirm the simulated COD refund");
+    // Validate Refund Confirmation
+
+    if (requiresConfirmation && !refundConfirmed) {
+      setError(
+        isCOD
+          ? "Please confirm the simulated COD refund"
+          : "Please confirm the simulated wallet refund",
+      );
+
       return;
     }
+
+    // Validate COD Refund Note
 
     if (isCOD && !normalizedNote) {
       setError("Please provide a refund confirmation note");
       return;
     }
 
+    // Submit Refund Request
+
     try {
       await onConfirm({
         refundConfirmed,
+        refundMethod,
         note: normalizedNote,
       });
     } catch (error) {
@@ -87,7 +167,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-xs">
       <div
         role="dialog"
         aria-modal="true"
@@ -146,7 +226,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                 <span className="text-sm text-neutral-400">Payment Status</span>
 
                 <span className="rounded-lg border border-amber-700/50 bg-amber-950/50 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                  Refund Pending
+                  {isRefundPending ? "Refund Pending" : "Refund Unavailable"}
                 </span>
               </div>
 
@@ -161,16 +241,86 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
               </div>
             </div>
 
-            {/* COD Refund Confirmation */}
+            {/* Customer Refund Preference */}
 
-            {isCOD && (
+            {isTest && (
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                    Customer Refund Preference
+                  </h3>
+
+                  <LockKeyhole size={15} className="text-neutral-500" />
+                </div>
+
+                {!isValidRefundMethod ? (
+                  <div className="rounded-xl border border-red-800/60 bg-red-950/40 p-4 text-sm text-red-300">
+                    Invalid customer refund preference. Refresh the order before
+                    retrying.
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 rounded-xl border border-[#8B1D2C] bg-[#8B1D2C]/10 p-4">
+                    <div
+                      className={`rounded-lg p-2.5 ${
+                        isWalletRefund
+                          ? "bg-emerald-950/60 text-emerald-400"
+                          : "bg-neutral-800 text-neutral-300"
+                      }`}
+                    >
+                      {isWalletRefund ? (
+                        <Wallet size={20} />
+                      ) : (
+                        <CreditCard size={20} />
+                      )}
+                    </div>
+
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-white">
+                        {isWalletRefund
+                          ? "Customer Wallet"
+                          : "Original Payment"}
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-neutral-400">
+                        {isWalletRefund
+                          ? "Credit the customer's simulated wallet balance."
+                          : "Simulate a refund to the original payment method."}
+                      </p>
+
+                      {isWalletRefund && !canRefundToWallet && (
+                        <p className="mt-1.5 text-xs font-medium text-amber-400">
+                          Currently unavailable
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <p className="flex items-start gap-2 text-xs leading-relaxed text-neutral-500">
+                  <LockKeyhole size={14} className="mt-0.5 shrink-0" />
+
+                  <span>
+                    {order.refundPreference?.method
+                      ? "This refund method was selected by the customer and cannot be changed."
+                      : "Original payment is the default refund method for orders without a saved preference."}
+                  </span>
+                </p>
+              </section>
+            )}
+
+            {/* Refund Confirmation */}
+
+            {requiresConfirmation && (
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-800 bg-neutral-950/60 p-4 transition hover:border-neutral-700">
                 <input
                   type="checkbox"
                   checked={refundConfirmed}
-                  disabled={actionLoading}
+                  disabled={
+                    actionLoading || (isWalletRefund && !canRefundToWallet)
+                  }
                   onChange={(event) => {
                     setRefundConfirmed(event.target.checked);
+
                     setError("");
                   }}
                   className="mt-1 h-4 w-4 accent-[#8B1D2C]"
@@ -178,12 +328,15 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
                 <div>
                   <p className="text-sm font-semibold text-white">
-                    Simulated COD Refund Confirmed
+                    {isCOD
+                      ? "Simulated COD Refund Confirmed"
+                      : "Confirm Simulated Wallet Refund"}
                   </p>
 
                   <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-                    Confirm the simulated COD refund for this test order. No
-                    money is transferred.
+                    {isCOD
+                      ? "Confirm the simulated COD refund for this test order. No money is transferred."
+                      : "Confirm that the refund amount should be credited to the customer's simulated wallet. No real money is transferred."}
                   </p>
                 </div>
               </label>
@@ -208,6 +361,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                 maxLength={MAX_NOTE_LENGTH}
                 onChange={(event) => {
                   setNote(event.target.value);
+
                   setError("");
                 }}
                 rows={4}
@@ -227,10 +381,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
             {/* Refund Information */}
 
             <div className="flex items-start gap-2.5 rounded-xl border border-sky-800/50 bg-sky-950/35 p-3.5">
-              <AlertCircle
-                size={17}
-                className="mt-0.5 shrink-0 text-sky-400"
-              />
+              <AlertCircle size={17} className="mt-0.5 shrink-0 text-sky-400" />
 
               <p className="text-xs leading-relaxed text-sky-200/90">
                 {isMock
@@ -239,7 +390,11 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                     ? "Payment provider is unavailable. Refresh the order before retrying."
                     : isCOD
                       ? "This records a simulated COD refund only. No money is transferred."
-                      : "Only local refund simulation is supported. No refund is created in the Razorpay dashboard."}
+                      : isWalletRefund
+                        ? canRefundToWallet
+                          ? "The refund amount will be credited to the customer's simulated wallet. No real money is transferred."
+                          : "Wallet refund is currently unavailable. The customer's refund preference must not be changed."
+                        : "Only local refund simulation is supported. No refund is created in the Razorpay dashboard."}
               </p>
             </div>
 
@@ -276,9 +431,12 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
               type="submit"
               disabled={
                 actionLoading ||
-                order.paymentStatus !== "refund_pending" ||
+                !isRefundPending ||
                 !isSupported ||
-                (isCOD && (!refundConfirmed || !note.trim()))
+                !isValidRefundMethod ||
+                (isWalletRefund && !canRefundToWallet) ||
+                (requiresConfirmation && !refundConfirmed) ||
+                (isCOD && !note.trim())
               }
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#8B1D2C]/25 transition hover:bg-[#A32335] disabled:cursor-not-allowed disabled:opacity-50"
             >

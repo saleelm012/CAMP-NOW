@@ -11,6 +11,11 @@ import {
   GATEWAY_ORDER_STATUS,
 } from "../constants/paymentGatewayConstants.js";
 
+import {
+  REFUND_METHOD,
+  REFUND_REQUEST_STATE,
+} from "../constants/refundConstants.js";
+
 const paymentSchema = new mongoose.Schema(
   {
     // Order Reference
@@ -144,12 +149,48 @@ const paymentSchema = new mongoose.Schema(
         trim: true,
       },
 
+      // Refund Method
+
+      method: {
+        type: String,
+        enum: Object.values(REFUND_METHOD),
+        default: null,
+      },
+
+      // Refund Request Tracking
+
+      requestId: {
+        type: String,
+        trim: true,
+        default: null,
+      },
+
+      requestState: {
+        type: String,
+        enum: Object.values(REFUND_REQUEST_STATE),
+        default: REFUND_REQUEST_STATE.NOT_STARTED,
+      },
+
+      initiatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null,
+      },
+
+      initiatedAt: {
+        type: Date,
+        default: null,
+      },
+
+      // Refund Amount
+
       amount: {
         type: Number,
         min: 0,
         default: 0,
         validate: Number.isSafeInteger,
       },
+
+      // Refund Status
 
       status: {
         type: String,
@@ -248,6 +289,20 @@ paymentSchema.index(
     unique: true,
     partialFilterExpression: {
       "refund.razorpayRefundId": { $type: "string" },
+    },
+  },
+);
+
+// Prevent Duplicate Refund Request IDs
+
+paymentSchema.index(
+  {
+    "refund.requestId": 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "refund.requestId": { $type: "string" },
     },
   },
 );

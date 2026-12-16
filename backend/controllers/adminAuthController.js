@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { getCookieOptions } from "../utils/cookieOptions.js";
 
 const adminLogin = async (req, res) => {
   try {
@@ -64,11 +65,8 @@ const adminLogin = async (req, res) => {
 
     // Store JWT in cookie
     res.cookie("adminAccessToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      ...getCookieOptions(),
       maxAge: 24 * 60 * 60 * 1000,
-      path: "/",
     });
 
     return res.status(200).json({
@@ -91,10 +89,7 @@ const adminLogin = async (req, res) => {
 
 const adminLogout = (req, res) => {
   res.clearCookie("adminAccessToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+    ...getCookieOptions(),
   });
 
   return res.status(200).json({

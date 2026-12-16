@@ -64,7 +64,7 @@ const OrderPagination = ({ pagination, onPageChange, loading = false }) => {
                 onClick={() => onPageChange(page)}
                 className={`${buttonClass} ${
                   currentPage === page
-                    ? "!border-[#8B1D2C] !bg-[#8B1D2C] text-white shadow-sm shadow-[#8B1D2C]/30"
+                    ? "border-[#8B1D2C]! bg-[#8B1D2C]! text-white shadow-sm shadow-[#8B1D2C]/30"
                     : "text-neutral-300"
                 }`}
               >

@@ -54,3 +54,16 @@ lerna-debug.log*
 ehthumbs.db
 Thumbs.db
 Desktop.ini
+
+# Local uploaded images
+uploads/
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx

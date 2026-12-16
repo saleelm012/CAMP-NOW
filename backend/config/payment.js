@@ -4,6 +4,12 @@ dotenv.config();
 
 const SUPPORTED_PAYMENT_MODES = Object.freeze(["test"]);
 
+const SUPPORTED_ENVIRONMENTS = Object.freeze([
+  "development",
+  "test",
+  "production",
+]);
+
 const paymentConfig = {
   mode: process.env.PAYMENT_MODE || "test",
 
@@ -18,9 +24,9 @@ if (!SUPPORTED_PAYMENT_MODES.includes(paymentConfig.mode)) {
   throw new Error("Unsupported payment mode");
 }
 
-// Restrict Payment Environment
+// Validate Environment
 
-if (!["development", "test"].includes(process.env.NODE_ENV)) {
+if (!SUPPORTED_ENVIRONMENTS.includes(process.env.NODE_ENV)) {
   throw new Error("Unsupported payment environment");
 }
 

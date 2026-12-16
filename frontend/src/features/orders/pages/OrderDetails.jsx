@@ -83,6 +83,21 @@ const OrderDetailsContent = ({ userId, orderId }) => {
 
   const actionLoading = cancelling || requesting;
 
+  const isWalletOrder = order?.paymentMethod === "WALLET";
+
+  // Determine Cancellation Refund Requirement
+
+  const requiresCancellationRefund =
+    order?.paymentMethod === "RAZORPAY" &&
+    order?.paymentStatus === "paid" &&
+    order?.paymentProviderMode === "test";
+
+  // Backend-Driven Wallet Refund Eligibility
+
+  const canSelectWalletRefund =
+    order?.refundOptions?.walletRefundEnabled === true &&
+    order?.refundOptions?.canSelectWalletRefund === true;
+
   // Open Cancellation Modal
 
   const handleOpenCancelModal = () => {
@@ -107,12 +122,18 @@ const OrderDetailsContent = ({ userId, orderId }) => {
 
   // Confirm Order Cancellation
 
-  const handleConfirmCancellation = async (reason) => {
+  const handleConfirmCancellation = async (reason, refundMethod) => {
     if (loading || actionLoading || !canCancelOrder(order)) {
       return;
     }
 
-    const success = await handleCancelOrder(reason);
+    const selectedRefundMethod = isWalletOrder
+      ? "wallet"
+      : requiresCancellationRefund
+        ? (refundMethod ?? "original_payment")
+        : undefined;
+
+    const success = await handleCancelOrder(reason, selectedRefundMethod);
 
     if (success) {
       setShowCancelModal(false);
@@ -143,12 +164,17 @@ const OrderDetailsContent = ({ userId, orderId }) => {
 
   // Confirm Order Return
 
-  const handleConfirmReturn = async (reason) => {
+  const handleConfirmReturn = async (
+    reason,
+    refundMethod = "original_payment",
+  ) => {
     if (loading || actionLoading || !canReturnOrder(order)) {
       return;
     }
 
-    const success = await handleReturnOrder(reason);
+    const selectedRefundMethod = isWalletOrder ? "wallet" : refundMethod;
+
+    const success = await handleReturnOrder(reason, selectedRefundMethod);
 
     if (success) {
       setShowReturnModal(false);
@@ -246,6 +272,7 @@ const OrderDetailsContent = ({ userId, orderId }) => {
                           <h2 className="text-sm font-bold tracking-tight text-neutral-900">
                             Order Invoice
                           </h2>
+
                           <p className="mt-0.5 text-xs text-neutral-500">
                             Download your invoice in PDF format.
                           </p>
@@ -263,6 +290,7 @@ const OrderDetailsContent = ({ userId, orderId }) => {
                         ) : (
                           <Download size={16} />
                         )}
+
                         {downloading ? "Downloading..." : "Download Invoice"}
                       </button>
                     </div>
@@ -293,6 +321,9 @@ const OrderDetailsContent = ({ userId, orderId }) => {
           onConfirm={handleConfirmCancellation}
           cancelling={cancelling}
           error={cancellationError}
+          requiresRefund={requiresCancellationRefund}
+          isWalletOrder={isWalletOrder}
+          canSelectWalletRefund={canSelectWalletRefund}
         />
 
         {/* Return Modal */}
@@ -303,6 +334,8 @@ const OrderDetailsContent = ({ userId, orderId }) => {
           onConfirm={handleConfirmReturn}
           requesting={requesting}
           error={returnError}
+          isWalletOrder={isWalletOrder}
+          canSelectWalletRefund={canSelectWalletRefund}
         />
       </div>
     </main>

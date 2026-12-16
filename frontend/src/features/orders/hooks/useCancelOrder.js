@@ -4,6 +4,8 @@ import { cancelOrder } from "../services/orderService";
 
 import { useNotification } from "../../../context/NotificationContext";
 
+const VALID_REFUND_METHODS = ["original_payment", "wallet"];
+
 const useCancelOrder = ({ orderId, onSuccess }) => {
   const [cancelling, setCancelling] = useState(false);
 
@@ -15,7 +17,7 @@ const useCancelOrder = ({ orderId, onSuccess }) => {
 
   // Cancel Customer Order
 
-  const handleCancelOrder = async (reason) => {
+  const handleCancelOrder = async (reason, refundMethod) => {
     // Prevent Duplicate Requests
 
     if (cancellingRef.current) {
@@ -32,10 +34,26 @@ const useCancelOrder = ({ orderId, onSuccess }) => {
 
     // Validate Cancellation Reason
 
-    const normalizedReason = typeof reason === "string" ? reason.trim() : "";
+    const normalizedReason =
+      typeof reason === "string" ? reason.trim() : "";
 
     if (!normalizedReason || normalizedReason.length > 500) {
       const message = "Please provide a valid cancellation reason";
+
+      setError(message);
+
+      showNotification(message, "error");
+
+      return false;
+    }
+
+    // Validate Optional Refund Method
+
+    if (
+      refundMethod !== undefined &&
+      !VALID_REFUND_METHODS.includes(refundMethod)
+    ) {
+      const message = "Please select a valid refund method";
 
       setError(message);
 
@@ -55,9 +73,13 @@ const useCancelOrder = ({ orderId, onSuccess }) => {
     let response;
 
     try {
-      // Send Cancellation Request
+      // Send Cancellation Request With Refund Preference
 
-      response = await cancelOrder(orderId, normalizedReason);
+      response = await cancelOrder(
+        orderId,
+        normalizedReason,
+        refundMethod,
+      );
 
       // Validate Cancellation Response
 
@@ -66,6 +88,15 @@ const useCancelOrder = ({ orderId, onSuccess }) => {
         response?.orderStatus !== "cancelled"
       ) {
         throw new Error("Invalid cancellation response");
+      }
+
+      // Validate Selected Refund Preference
+
+      if (
+        refundMethod !== undefined &&
+        response?.refundPreference !== refundMethod
+      ) {
+        throw new Error("Invalid cancellation refund preference");
       }
     } catch (err) {
       // Handle Cancellation Error
@@ -85,12 +116,33 @@ const useCancelOrder = ({ orderId, onSuccess }) => {
       setCancelling(false);
     }
 
+    // Determine Wallet Refund Status
+
+    const isWalletRefundCompleted =
+      response.refundPreference === "wallet" &&
+      response.paymentStatus === "refunded" &&
+      response.refundStatus === "processed";
+
+    const isWalletRefundPending =
+      response.refundPreference === "wallet" &&
+      response.paymentStatus === "refund_pending";
+
+    // Determine Success Notification
+
+    let successMessage =
+      response.message || "Order cancelled successfully";
+
+    if (isWalletRefundCompleted) {
+      successMessage =
+        "Order cancelled successfully. Simulated refund credited to your wallet.";
+    } else if (isWalletRefundPending) {
+      successMessage =
+        "Order cancelled successfully. Your wallet refund is pending.";
+    }
+
     // Show Success Notification
 
-    showNotification(
-      response.message || "Order cancelled successfully",
-      "success",
-    );
+    showNotification(successMessage, "success");
 
     // Refresh Order Details
 

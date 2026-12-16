@@ -78,11 +78,15 @@ export const getOrderDetails = async (orderId) => {
 
 // Cancel Customer Order
 
-export const cancelOrder = async (orderId, reason) => {
+export const cancelOrder = async (orderId, reason, refundMethod) => {
   const response = await api.post(
     `/orders/${encodeURIComponent(orderId)}/cancel`,
     {
       reason,
+
+      ...(refundMethod !== undefined && {
+        refundMethod,
+      }),
     },
   );
 
@@ -91,11 +95,16 @@ export const cancelOrder = async (orderId, reason) => {
 
 // Request Customer Order Return
 
-export const requestReturn = async (orderId, reason) => {
+export const requestReturn = async (
+  orderId,
+  reason,
+  refundMethod = "original_payment",
+) => {
   const response = await api.post(
     `/orders/${encodeURIComponent(orderId)}/return`,
     {
       reason,
+      refundMethod,
     },
   );
 

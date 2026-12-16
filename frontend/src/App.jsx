@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
@@ -46,6 +46,9 @@ import OrderSuccess from "./features/orders/pages/OrderSuccess";
 import MyOrders from "./features/orders/pages/MyOrders";
 import OrderDetails from "./features/orders/pages/OrderDetails";
 
+// Customer Wallet
+import Wallet from "./features/wallet/pages/Wallet";
+
 // Customer Categories
 import CustomerCategories from "./features/category/pages/Categories";
 
@@ -63,6 +66,10 @@ function App() {
         <Notification />
 
         <Routes>
+          {/* Root Route */}
+
+          <Route path="/" element={<Navigate to="/home" replace />} />
+
           {/* Customer Public Routes */}
 
           <Route element={<PublicRoute />}>
@@ -105,6 +112,10 @@ function App() {
               {/* Customer Order Details */}
 
               <Route path="/orders/:orderId" element={<OrderDetails />} />
+
+              {/* Customer Wallet */}
+
+              <Route path="/wallet" element={<Wallet />} />
 
               {/* Customer Product Details */}
 

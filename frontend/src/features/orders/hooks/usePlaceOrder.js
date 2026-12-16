@@ -19,7 +19,7 @@ import { useNotification } from "../../../context/NotificationContext";
 
 import CartContext from "../../cart/context/CartContext";
 
-const VALID_PAYMENT_METHODS = ["COD", "RAZORPAY"];
+const VALID_PAYMENT_METHODS = ["COD", "RAZORPAY", "WALLET"];
 
 const usePlaceOrder = (userId) => {
   const { showNotification } = useNotification();
@@ -37,6 +37,8 @@ const usePlaceOrder = (userId) => {
   const [initializedUserId, setInitializedUserId] = useState(null);
 
   const [shouldRefreshCheckout, setShouldRefreshCheckout] = useState(false);
+
+  const [shouldRefreshWallet, setShouldRefreshWallet] = useState(false);
 
   const gatewayCooldownRef = useRef(0);
 
@@ -65,6 +67,8 @@ const usePlaceOrder = (userId) => {
 
     setShouldRefreshCheckout(false);
 
+    setShouldRefreshWallet(false);
+
     setInitializedUserId(null);
 
     if (!userId) return;
@@ -92,13 +96,18 @@ const usePlaceOrder = (userId) => {
     showNotification(message, type);
   };
 
+  // Check Gateway Cooldown
+
   const isGatewayCoolingDown = () => {
     const seconds = Math.ceil((gatewayCooldownRef.current - Date.now()) / 1000);
+
     if (seconds <= 0) return false;
+
     handleError(
       `Payment gateway is temporarily unavailable. Try again in ${seconds} seconds.`,
       "warning",
     );
+
     return true;
   };
 
@@ -145,6 +154,8 @@ const usePlaceOrder = (userId) => {
 
     setShouldRefreshCheckout(false);
 
+    setShouldRefreshWallet(false);
+
     // Refresh Customer Cart
 
     try {
@@ -172,6 +183,8 @@ const usePlaceOrder = (userId) => {
     setError("");
 
     setShouldRefreshCheckout(false);
+
+    setShouldRefreshWallet(false);
 
     return {
       ...response,
@@ -240,6 +253,17 @@ const usePlaceOrder = (userId) => {
       return await handleOrderSuccess(response);
     }
 
+    // Handle Wallet Payment
+
+    if (
+      order.paymentMethod === "WALLET" &&
+      order.orderStatus === "confirmed" &&
+      order.paymentStatus === "paid" &&
+      order.inventoryStatus === "deducted"
+    ) {
+      return await handleOrderSuccess(response);
+    }
+
     // Handle Online Payment
 
     if (order.paymentMethod === "RAZORPAY") {
@@ -278,20 +302,35 @@ const usePlaceOrder = (userId) => {
       type,
       message,
       shouldRefreshCheckout: refreshRequired,
+      shouldRefreshWallet: walletRefreshRequired,
     } = classifiedError;
+
+    // Request Wallet Balance Refresh
+
+    if (walletRefreshRequired) {
+      setShouldRefreshWallet(true);
+    }
+
+    // Gateway Rate Limit
 
     if (type === ORDER_ERROR_TYPES.RATE_LIMITED) {
       const seconds = Number(classifiedError.retryAfter);
+
       const delay = Number.isFinite(seconds) && seconds > 0 ? seconds : 60;
+
       gatewayCooldownRef.current = Math.max(
         gatewayCooldownRef.current,
         Date.now() + delay * 1000,
       );
-      // Preserve the original attempt: a 429 alone does not prove no order exists.
+
+      // Preserve the original attempt:
+      // a 429 alone does not prove no order exists.
+
       handleError(
         `${message} Please wait ${Math.ceil(delay)} seconds before retrying. Your original order attempt is saved.`,
         "warning",
       );
+
       return;
     }
 
@@ -399,6 +438,8 @@ const usePlaceOrder = (userId) => {
 
     setShouldRefreshCheckout(false);
 
+    setShouldRefreshWallet(false);
+
     // Prevent New Orders While An Attempt Is Pending
 
     if (orderAttemptRef.current) {
@@ -426,7 +467,11 @@ const usePlaceOrder = (userId) => {
       return null;
     }
 
-    if (paymentMethod === "RAZORPAY" && isGatewayCoolingDown()) return null;
+    // Check Razorpay Gateway Cooldown
+
+    if (paymentMethod === "RAZORPAY" && isGatewayCoolingDown()) {
+      return null;
+    }
 
     // Validate Checkout Fingerprint
 
@@ -458,8 +503,11 @@ const usePlaceOrder = (userId) => {
       try {
         attempt = persistAttempt({
           addressId,
+
           paymentMethod,
+
           checkoutFingerprint,
+
           idempotencyKey: generateIdempotencyKey(),
         });
       } catch {
@@ -515,6 +563,8 @@ const usePlaceOrder = (userId) => {
 
     setShouldRefreshCheckout(false);
 
+    setShouldRefreshWallet(false);
+
     try {
       // Check Whether Order Already Exists
 
@@ -541,8 +591,11 @@ const usePlaceOrder = (userId) => {
         return null;
       }
 
-      if (attempt.paymentMethod === "RAZORPAY" && isGatewayCoolingDown())
+      // Check Razorpay Gateway Cooldown
+
+      if (attempt.paymentMethod === "RAZORPAY" && isGatewayCoolingDown()) {
         return null;
+      }
 
       // Retry Original Request With Same Key And Fingerprint
 
@@ -586,6 +639,8 @@ const usePlaceOrder = (userId) => {
     hasPendingAttempt: Boolean(pendingAttempt),
 
     shouldRefreshCheckout,
+
+    shouldRefreshWallet,
 
     submitOrder,
 

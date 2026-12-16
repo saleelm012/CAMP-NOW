@@ -123,9 +123,9 @@ export const cancelOrder = async (req, res) => {
 
     const { orderId } = req.params;
 
-    // Get Cancellation Reason
+    // Get Cancellation Reason and Refund Preference
 
-    const { reason } = req.body || {};
+    const { reason, refundMethod } = req.body || {};
 
     // Cancel Customer Order
 
@@ -133,6 +133,7 @@ export const cancelOrder = async (req, res) => {
       userId,
       orderId,
       reason,
+      refundMethod,
     });
 
     // Send Cancellation Response
@@ -145,7 +146,7 @@ export const cancelOrder = async (req, res) => {
       ...result,
     });
   } catch (error) {
-    // Handle Expected Errors
+    // Handle Expected Order Errors
 
     if (
       [400, 401, 403, 404, 409, 503].includes(error.statusCode) &&
@@ -155,6 +156,29 @@ export const cancelOrder = async (req, res) => {
         message: error.message,
 
         errorCode: error.errorCode,
+      });
+    }
+
+    // Handle Additional Cancellation Validation Errors
+
+    if (
+      [400, 409].includes(error.statusCode) &&
+      error.errorCode === undefined
+    ) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+
+        errorCode: ORDER_ERROR_CODES.INVALID_PAYMENT_STATE,
+      });
+    }
+
+    // Handle Concurrent Order Updates
+
+    if (error.name === "VersionError") {
+      return res.status(409).json({
+        message: "Order status has changed. Please refresh.",
+
+        errorCode: ORDER_ERROR_CODES.ORDER_NOT_CANCELLABLE,
       });
     }
 
@@ -184,9 +208,9 @@ export const requestReturn = async (req, res) => {
 
     const { orderId } = req.params;
 
-    // Get Return Reason
+    // Get Return Reason and Refund Preference
 
-    const { reason } = req.body || {};
+    const { reason, refundMethod } = req.body || {};
 
     // Submit Return Request
 
@@ -194,6 +218,7 @@ export const requestReturn = async (req, res) => {
       userId,
       orderId,
       reason,
+      refundMethod,
     });
 
     // Send Success Response
@@ -214,6 +239,16 @@ export const requestReturn = async (req, res) => {
         message: error.message,
 
         errorCode: error.errorCode,
+      });
+    }
+
+    // Handle Concurrent Order Updates
+
+    if (error.name === "VersionError") {
+      return res.status(409).json({
+        message: "Order state has changed. Please refresh and try again.",
+
+        errorCode: ORDER_ERROR_CODES.ORDER_NOT_RETURNABLE,
       });
     }
 

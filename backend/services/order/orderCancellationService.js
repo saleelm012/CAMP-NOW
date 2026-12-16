@@ -16,6 +16,8 @@ import {
 
 import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
+import { REFUND_METHOD } from "../../constants/refundConstants.js";
+
 import { ORDER_ERROR_CODES } from "../../constants/orderErrorCodes.js";
 
 import { createOrderError } from "./orderValidation.js";
@@ -25,6 +27,10 @@ import { getCustomerSnapshot } from "./orderHelpers.js";
 import { releaseOrderStock } from "./orderInventory.js";
 
 import { cancelPendingTestPayment } from "../payment/testPaymentCancellationService.js";
+
+import { cancelPaidOrder } from "./paidOrderCancellationService.js";
+
+import { cancelWalletOrder } from "./walletOrderCancellationService.js";
 
 // Cancellation Reason Validation
 
@@ -52,7 +58,12 @@ const validateCancellationReason = (reason) => {
 
 // Cancel Customer Order
 
-export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
+export const cancelCustomerOrder = async ({
+  userId,
+  orderId,
+  reason,
+  refundMethod,
+}) => {
   // Validate Order ID
 
   if (!mongoose.isObjectIdOrHexString(orderId)) {
@@ -64,6 +75,19 @@ export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
   }
 
   const cancellationReason = validateCancellationReason(reason);
+
+  // Validate Refund Method
+
+  if (
+    refundMethod !== undefined &&
+    !Object.values(REFUND_METHOD).includes(refundMethod)
+  ) {
+    throw createOrderError(
+      "Invalid refund method",
+      400,
+      ORDER_ERROR_CODES.INVALID_PAYMENT_STATE,
+    );
+  }
 
   const session = await mongoose.startSession();
 
@@ -78,7 +102,6 @@ export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
 
         const existingOrder = await Order.findOne({
           _id: orderId,
-
           user: userId,
         }).session(session);
 
@@ -93,6 +116,22 @@ export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
         // Handle Already Cancelled Order
 
         if (existingOrder.orderStatus === ORDER_STATUS.CANCELLED) {
+          const savedRefundMethod =
+            existingOrder.refundPreference?.method ?? null;
+
+          if (
+            refundMethod !== undefined &&
+            refundMethod !== savedRefundMethod &&
+            (savedRefundMethod !== null ||
+              refundMethod === REFUND_METHOD.WALLET)
+          ) {
+            throw createOrderError(
+              "Refund preference cannot be changed after cancellation",
+              409,
+              ORDER_ERROR_CODES.INVALID_PAYMENT_STATE,
+            );
+          }
+
           return {
             orderId: existingOrder._id,
 
@@ -102,8 +141,26 @@ export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
 
             inventoryStatus: existingOrder.inventoryStatus,
 
+            refundPreference: savedRefundMethod,
+
             isAlreadyCancelled: true,
           };
+        }
+
+        // Validate Wallet Refund Eligibility
+
+        if (
+          refundMethod === REFUND_METHOD.WALLET &&
+          (![PAYMENT_METHOD.RAZORPAY, PAYMENT_METHOD.WALLET].includes(
+            existingOrder.paymentMethod,
+          ) ||
+            existingOrder.paymentStatus !== PAYMENT_STATUS.PAID)
+        ) {
+          throw createOrderError(
+            "Wallet refund is unavailable for this order",
+            409,
+            ORDER_ERROR_CODES.INVALID_PAYMENT_STATE,
+          );
         }
 
         // Cancel Pending Razorpay Test Payment
@@ -167,11 +224,38 @@ export const cancelCustomerOrder = async ({ userId, orderId, reason }) => {
           );
         }
 
-        // Confirmed Order Cancellation Supports COD Only
+        // Cancel Confirmed Paid Wallet Order
+
+        if (existingOrder.paymentMethod === PAYMENT_METHOD.WALLET) {
+          return await cancelWalletOrder({
+            existingOrder,
+            userId,
+            cancellationReason,
+            refundMethod,
+            session,
+          });
+        }
+
+        // Cancel Confirmed Paid Razorpay Test Order
+
+        if (
+          existingOrder.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
+          existingOrder.paymentStatus === PAYMENT_STATUS.PAID
+        ) {
+          return await cancelPaidOrder({
+            existingOrder,
+            userId,
+            cancellationReason,
+            refundMethod,
+            session,
+          });
+        }
+
+        // Validate Remaining Payment Methods
 
         if (existingOrder.paymentMethod !== PAYMENT_METHOD.COD) {
           throw createOrderError(
-            "Cancellation of paid online orders is currently unavailable",
+            "Cancellation is unavailable for this payment state",
             409,
             ORDER_ERROR_CODES.ORDER_NOT_CANCELLABLE,
           );

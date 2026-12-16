@@ -2,7 +2,7 @@ const STORAGE_PREFIX = "campnou:orderAttempt:";
 
 const STORAGE_VERSION = 2;
 
-const VALID_PAYMENT_METHODS = ["COD", "RAZORPAY"];
+const VALID_PAYMENT_METHODS = ["COD", "RAZORPAY", "WALLET"];
 
 // Validate MongoDB ObjectId
 

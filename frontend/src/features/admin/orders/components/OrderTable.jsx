@@ -2,7 +2,7 @@ import { Eye, PackageOpen } from "lucide-react";
 
 import OrderStatusBadge from "./OrderStatusBadge.jsx";
 
-import { PAYMENT_METHOD } from "../constants/orderConstants.js";
+import { getPaymentMethodLabel } from "../utils/orderFormatters.js";
 
 const formatDate = (date) => {
   if (!date) return "—";
@@ -99,11 +99,7 @@ const OrderTable = ({ orders = [], onViewOrder, formatOrderAmount }) => {
                 {/* Payment Method */}
 
                 <td className="px-5 py-4 text-neutral-300">
-                  {order.paymentMethod === PAYMENT_METHOD.COD
-                    ? "Cash on Delivery"
-                    : order.paymentMethod === PAYMENT_METHOD.RAZORPAY
-                      ? "Online Payment"
-                      : "Unknown"}
+                  {getPaymentMethodLabel(order.paymentMethod)}
                 </td>
 
                 {/* Payment Status */}
@@ -119,10 +115,7 @@ const OrderTable = ({ orders = [], onViewOrder, formatOrderAmount }) => {
                 {/* Order Status */}
 
                 <td className="px-5 py-4">
-                  <OrderStatusBadge
-                    status={order.orderStatus}
-                    variant="dark"
-                  />
+                  <OrderStatusBadge status={order.orderStatus} variant="dark" />
                 </td>
 
                 {/* Action */}

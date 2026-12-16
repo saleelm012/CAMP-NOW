@@ -6,4 +6,9 @@ export const REFUND_REQUEST_STATE = Object.freeze({
   COMPLETED: "completed",
 });
 
+export const REFUND_METHOD = Object.freeze({
+  ORIGINAL_PAYMENT: "original_payment",
+  WALLET: "wallet",
+});
+
 export const MAX_REFUND_NOTE_LENGTH = 300;

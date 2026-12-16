@@ -14,18 +14,19 @@ import {
   REFUND_STATUS,
 } from "../../constants/orderConstants.js";
 
-import {
-  PAYMENT_PROVIDER_MODE,
-} from "../../constants/paymentGatewayConstants.js";
+import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
 import {
+  REFUND_METHOD,
   REFUND_REQUEST_STATE,
   MAX_REFUND_NOTE_LENGTH,
 } from "../../constants/refundConstants.js";
 
 import {
-  simulateTestRefund,
-} from "./testRefundGateway.js";
+  validateRefundConsent,
+} from "../../validators/refundConsentValidator.js";
+
+import { simulateTestRefund } from "./testRefundGateway.js";
 
 // Create Service Error
 
@@ -71,7 +72,10 @@ export const processTestRefund = async ({
   }
 
   const normalizedNote = note.trim();
+
   const requestId = randomUUID();
+
+  // Start Refund Transaction
 
   const session = await mongoose.startSession();
 
@@ -103,6 +107,8 @@ export const processTestRefund = async ({
           );
         }
 
+        // Validate Payment Method And Status
+
         if (
           order.paymentMethod !== PAYMENT_METHOD.RAZORPAY ||
           order.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING
@@ -112,6 +118,13 @@ export const processTestRefund = async ({
             409,
           );
         }
+
+        // Validate Customer Refund Consent Inside Transaction
+
+        validateRefundConsent({
+          order,
+          refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT,
+        });
 
         // Find Associated Payment
 
@@ -147,6 +160,15 @@ export const processTestRefund = async ({
           throw createError("Invalid refund details", 409);
         }
 
+        // Validate Existing Refund Method
+
+        if (
+          payment.refund.method &&
+          payment.refund.method !== REFUND_METHOD.ORIGINAL_PAYMENT
+        ) {
+          throw createError("Refund method conflict", 409);
+        }
+
         // Prevent Duplicate Refund
 
         if (
@@ -164,6 +186,10 @@ export const processTestRefund = async ({
           );
         }
 
+        // Set Refund Method
+
+        payment.refund.method = REFUND_METHOD.ORIGINAL_PAYMENT;
+
         // Track Refund Request
 
         payment.refund.requestId = requestId;
@@ -172,6 +198,7 @@ export const processTestRefund = async ({
           REFUND_REQUEST_STATE.PROCESSING;
 
         payment.refund.initiatedBy = adminId;
+
         payment.refund.initiatedAt = new Date();
 
         // Simulate Refund Locally
@@ -214,27 +241,29 @@ export const processTestRefund = async ({
 
         payment.status = PAYMENT_STATUS.REFUNDED;
 
+        // Update Payment History
+
         payment.statusHistory.push({
           status: PAYMENT_STATUS.REFUNDED,
 
           note: `Test refund simulated by admin ${adminId}${
             normalizedNote ? `: ${normalizedNote}` : ""
-          }`,
+          }`.slice(0, 500),
 
           changedAt: now,
         });
 
-        // Synchronize Order
+        // Synchronize Order Payment Status
 
         order.paymentStatus = PAYMENT_STATUS.REFUNDED;
 
-        // Save Payment and Order
+        // Save Payment And Order
 
         await payment.save({ session });
 
         await order.save({ session });
 
-        // Return Result
+        // Return Refund Result
 
         return {
           message: "Test refund simulated successfully",
@@ -246,6 +275,8 @@ export const processTestRefund = async ({
           paymentStatus: order.paymentStatus,
 
           refundStatus: payment.refund.status,
+
+          refundMethod: payment.refund.method,
 
           refundAmount: payment.refund.amount,
 

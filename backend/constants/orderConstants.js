@@ -11,6 +11,7 @@ export const ORDER_STATUS = Object.freeze({
 export const PAYMENT_METHOD = Object.freeze({
   COD: "COD",
   RAZORPAY: "RAZORPAY",
+  WALLET: "WALLET",
 });
 
 export const PAYMENT_STATUS = Object.freeze({
@@ -78,22 +79,17 @@ export const RETURNABLE_ORDER_STATUSES = Object.freeze([
   ORDER_STATUS.DELIVERED,
 ]);
 
-
 // Return Status Transitions
 
 export const RETURN_STATUS_TRANSITIONS = Object.freeze({
-  [RETURN_STATUS.NONE]: Object.freeze([
-    RETURN_STATUS.REQUESTED,
-  ]),
+  [RETURN_STATUS.NONE]: Object.freeze([RETURN_STATUS.REQUESTED]),
 
   [RETURN_STATUS.REQUESTED]: Object.freeze([
     RETURN_STATUS.APPROVED,
     RETURN_STATUS.REJECTED,
   ]),
 
-  [RETURN_STATUS.APPROVED]: Object.freeze([
-    RETURN_STATUS.COMPLETED,
-  ]),
+  [RETURN_STATUS.APPROVED]: Object.freeze([RETURN_STATUS.COMPLETED]),
 
   [RETURN_STATUS.REJECTED]: Object.freeze([]),
 

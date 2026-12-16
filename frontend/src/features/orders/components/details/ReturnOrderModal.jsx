@@ -1,11 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 
-import { RotateCcw, X, Info, LoaderCircle } from "lucide-react";
+import { RotateCcw, X, Info, LoaderCircle, Wallet } from "lucide-react";
+
+import RefundMethodSelector from "../RefundMethodSelector";
 
 import {
   RETURN_REASONS,
   MAX_RETURN_REASON_LENGTH,
 } from "../../constants/returnConstants";
+
+const REFUND_METHOD = Object.freeze({
+  ORIGINAL_PAYMENT: "original_payment",
+  WALLET: "wallet",
+});
 
 const ReturnOrderModal = ({
   isOpen,
@@ -13,12 +20,18 @@ const ReturnOrderModal = ({
   onConfirm,
   requesting = false,
   error = "",
+  canSelectWalletRefund = false,
+  isWalletOrder = false,
 }) => {
   const dialogRef = useRef(null);
 
   const [selectedReason, setSelectedReason] = useState("");
 
   const [customReason, setCustomReason] = useState("");
+
+  const [refundMethod, setRefundMethod] = useState(
+    REFUND_METHOD.ORIGINAL_PAYMENT,
+  );
 
   // Manage Native Dialog
 
@@ -43,18 +56,41 @@ const ReturnOrderModal = ({
       setSelectedReason("");
 
       setCustomReason("");
+
+      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
     }
   }, [isOpen]);
+
+  // Reset Wallet Selection When Eligibility Changes
+
+  useEffect(() => {
+    if (isWalletOrder || !canSelectWalletRefund) {
+      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
+    }
+  }, [isWalletOrder, canSelectWalletRefund]);
 
   // Determine Final Return Reason
 
   const finalReason =
     selectedReason === "Other" ? customReason.trim() : selectedReason;
 
+  // Determine Final Refund Method
+
+  const selectedRefundMethod = isWalletOrder
+    ? REFUND_METHOD.WALLET
+    : refundMethod;
+
   // Validate Reason
 
   const isValidReason =
     finalReason.length > 0 && finalReason.length <= MAX_RETURN_REASON_LENGTH;
+
+  // Validate Refund Method
+
+  const isValidRefundMethod =
+    isWalletOrder ||
+    selectedRefundMethod === REFUND_METHOD.ORIGINAL_PAYMENT ||
+    (selectedRefundMethod === REFUND_METHOD.WALLET && canSelectWalletRefund);
 
   // Close Modal
 
@@ -77,9 +113,11 @@ const ReturnOrderModal = ({
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (requesting || !isValidReason) return;
+    if (requesting || !isValidReason || !isValidRefundMethod) {
+      return;
+    }
 
-    await onConfirm(finalReason);
+    await onConfirm(finalReason, selectedRefundMethod);
   };
 
   return (
@@ -183,15 +221,72 @@ const ReturnOrderModal = ({
             )}
           </fieldset>
 
+          {/* Refund Method */}
+
+          <div className="border-t border-slate-200 pt-4">
+            {isWalletOrder ? (
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Refund method
+                </h3>
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                      <Wallet size={20} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-semibold text-slate-900">
+                          CAMP NOU Wallet
+                        </h4>
+
+                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                          Automatic
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        Your order amount will be credited back to your wallet
+                        as simulated store credits after the return is
+                        completed.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <RefundMethodSelector
+                value={refundMethod}
+                onChange={setRefundMethod}
+                canSelectWalletRefund={canSelectWalletRefund}
+                disabled={requesting}
+              />
+            )}
+          </div>
+
           {/* Return Information */}
 
           <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
             <Info size={18} className="mt-0.5 shrink-0 text-blue-600" />
 
             <p className="text-xs leading-relaxed text-blue-800">
-              Your return request will be reviewed before approval. Refund
-              processing will begin only after the return is approved and
-              completed.
+              {isWalletOrder ? (
+                <>
+                  Your return request will be reviewed before approval. Your
+                  simulated wallet refund will be processed automatically once
+                  the returned product is received and the return is completed.
+                </>
+              ) : (
+                <>
+                  Your return request will be reviewed before approval. Refund
+                  processing will begin only after the return is approved and
+                  completed, using your selected refund method.
+                  {selectedRefundMethod === REFUND_METHOD.WALLET &&
+                    " Wallet refunds are simulated store credits."}
+                </>
+              )}
             </p>
           </div>
 
@@ -222,7 +317,7 @@ const ReturnOrderModal = ({
 
           <button
             type="submit"
-            disabled={requesting || !isValidReason}
+            disabled={requesting || !isValidReason || !isValidRefundMethod}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {requesting ? (

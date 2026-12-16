@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback, useRef } from "react";
 
 import {
@@ -10,6 +9,11 @@ import {
 } from "../../services/adminOrderService.js";
 
 import { ORDER_STATUS_TRANSITIONS } from "../constants/orderConstants.js";
+
+const REFUND_METHOD = Object.freeze({
+  ORIGINAL_PAYMENT: "original_payment",
+  WALLET: "wallet",
+});
 
 const useAdminOrderDetails = (orderId) => {
   const [order, setOrder] = useState(null);
@@ -45,37 +49,23 @@ const useAdminOrderDetails = (orderId) => {
         setLoading(true);
         setError("");
 
-        const response = await getAdminOrderDetails(
-          orderId,
-          controller.signal,
-        );
+        const response = await getAdminOrderDetails(orderId, controller.signal);
 
-        if (
-          controller.signal.aborted ||
-          requestId !== requestIdRef.current
-        ) {
+        if (controller.signal.aborted || requestId !== requestIdRef.current) {
           return;
         }
 
         setOrder(response.order);
       } catch (error) {
-        if (
-          controller.signal.aborted ||
-          requestId !== requestIdRef.current
-        ) {
+        if (controller.signal.aborted || requestId !== requestIdRef.current) {
           return;
         }
 
-        setError(
-          error.message || "Failed to fetch order details",
-        );
+        setError(error.message || "Failed to fetch order details");
 
         setOrder(null);
       } finally {
-        if (
-          !controller.signal.aborted &&
-          requestId === requestIdRef.current
-        ) {
+        if (!controller.signal.aborted && requestId === requestIdRef.current) {
           setLoading(false);
         }
       }
@@ -100,9 +90,7 @@ const useAdminOrderDetails = (orderId) => {
 
   // Validate Current Order
 
-  const isCurrentOrder = Boolean(
-    order && order._id === orderId,
-  );
+  const isCurrentOrder = Boolean(order && order._id === orderId);
 
   // Allowed Status Transitions
 
@@ -114,32 +102,44 @@ const useAdminOrderDetails = (orderId) => {
 
   const canReviewReturn = Boolean(
     isCurrentOrder &&
-      order.orderStatus === "delivered" &&
-      order.returnRequest?.status === "requested",
+    order.orderStatus === "delivered" &&
+    order.returnRequest?.status === "requested",
   );
 
   // Return Completion Eligibility
 
   const canCompleteReturn = Boolean(
     isCurrentOrder &&
-      order.orderStatus === "delivered" &&
-      order.returnRequest?.status === "approved" &&
-      order.inventoryStatus === "deducted" &&
-      order.paymentStatus === "paid",
+    order.orderStatus === "delivered" &&
+    order.returnRequest?.status === "approved" &&
+    order.inventoryStatus === "deducted" &&
+    order.paymentStatus === "paid",
   );
 
   // Refund Eligibility
 
   const canProcessRefund = Boolean(
     isCurrentOrder &&
-      order.paymentStatus === "refund_pending" &&
-      (
-        order.orderStatus === "cancelled" ||
-        (
-          order.orderStatus === "returned" &&
-          order.returnRequest?.status === "completed"
-        )
-      ),
+    order.paymentStatus === "refund_pending" &&
+    (order.orderStatus === "cancelled" ||
+      (order.orderStatus === "returned" &&
+        order.returnRequest?.status === "completed")),
+  );
+
+  // Customer Refund Preference
+
+  const preferredRefundMethod =
+    order?.refundPreference?.method ?? REFUND_METHOD.ORIGINAL_PAYMENT;
+
+  // Wallet Refund Eligibility
+
+  const canProcessWalletRefund = Boolean(
+    canProcessRefund &&
+    order?.paymentMethod === "RAZORPAY" &&
+    order?.paymentProviderMode === "test" &&
+    preferredRefundMethod === REFUND_METHOD.WALLET &&
+    order?.refundOptions?.walletRefundEnabled === true &&
+    order?.refundOptions?.canProcessWalletRefund === true,
   );
 
   // Common Order Action Handler
@@ -188,11 +188,7 @@ const useAdminOrderDetails = (orderId) => {
   // Update Order Status
 
   const updateStatus = useCallback(
-    async ({
-      status,
-      note = "",
-      paymentReceived = false,
-    }) => {
+    async ({ status, note = "", paymentReceived = false }) => {
       if (
         updatingRef.current ||
         loading ||
@@ -222,13 +218,7 @@ const useAdminOrderDetails = (orderId) => {
         },
       );
     },
-    [
-      orderId,
-      order,
-      loading,
-      error,
-      executeOrderAction,
-    ],
+    [orderId, order, loading, error, executeOrderAction],
   );
 
   // Review Return Request
@@ -236,9 +226,7 @@ const useAdminOrderDetails = (orderId) => {
   const reviewReturn = useCallback(
     async ({ status, adminNote = "" }) => {
       if (!canReviewReturn) {
-        throw new Error(
-          "This return request cannot be reviewed",
-        );
+        throw new Error("This return request cannot be reviewed");
       }
 
       if (!["approved", "rejected"].includes(status)) {
@@ -246,20 +234,14 @@ const useAdminOrderDetails = (orderId) => {
       }
 
       const normalizedNote =
-        typeof adminNote === "string"
-          ? adminNote.trim()
-          : "";
+        typeof adminNote === "string" ? adminNote.trim() : "";
 
       if (normalizedNote.length > 500) {
-        throw new Error(
-          "Admin note cannot exceed 500 characters",
-        );
+        throw new Error("Admin note cannot exceed 500 characters");
       }
 
       if (status === "rejected" && !normalizedNote) {
-        throw new Error(
-          "Please provide a rejection reason",
-        );
+        throw new Error("Please provide a rejection reason");
       }
 
       return executeOrderAction(() =>
@@ -269,52 +251,33 @@ const useAdminOrderDetails = (orderId) => {
         }),
       );
     },
-    [
-      orderId,
-      canReviewReturn,
-      executeOrderAction,
-    ],
+    [orderId, canReviewReturn, executeOrderAction],
   );
 
   // Complete Return Request
 
   const completeReturn = useCallback(
-    async ({
-      productReceived,
-      restoreStock,
-      note = "",
-    }) => {
+    async ({ productReceived, restoreStock, note = "" }) => {
       if (!canCompleteReturn) {
-        throw new Error(
-          "This return request cannot be completed",
-        );
+        throw new Error("This return request cannot be completed");
       }
 
       if (productReceived !== true) {
-        throw new Error(
-          "Please confirm that the product has been received",
-        );
+        throw new Error("Please confirm that the product has been received");
       }
 
       if (typeof restoreStock !== "boolean") {
-        throw new Error(
-          "Please select a stock restoration option",
-        );
+        throw new Error("Please select a stock restoration option");
       }
 
-      const normalizedNote =
-        typeof note === "string" ? note.trim() : "";
+      const normalizedNote = typeof note === "string" ? note.trim() : "";
 
       if (normalizedNote.length > 500) {
-        throw new Error(
-          "Note cannot exceed 500 characters",
-        );
+        throw new Error("Note cannot exceed 500 characters");
       }
 
       if (!restoreStock && !normalizedNote) {
-        throw new Error(
-          "Please provide a reason for not restoring stock",
-        );
+        throw new Error("Please provide a reason for not restoring stock");
       }
 
       return executeOrderAction(() =>
@@ -325,11 +288,7 @@ const useAdminOrderDetails = (orderId) => {
         }),
       );
     },
-    [
-      orderId,
-      canCompleteReturn,
-      executeOrderAction,
-    ],
+    [orderId, canCompleteReturn, executeOrderAction],
   );
 
   // Process Order Refund
@@ -337,40 +296,91 @@ const useAdminOrderDetails = (orderId) => {
   const processRefund = useCallback(
     async ({
       refundConfirmed = false,
+      refundMethod = preferredRefundMethod,
       note = "",
     } = {}) => {
+      // Validate Refund Eligibility
+
       if (!canProcessRefund) {
+        throw new Error("This order is not eligible for refund processing");
+      }
+
+      // Validate Refund Method
+
+      if (!Object.values(REFUND_METHOD).includes(refundMethod)) {
+        throw new Error("Invalid refund method");
+      }
+
+      // Validate Stored Customer Preference
+
+      if (!Object.values(REFUND_METHOD).includes(preferredRefundMethod)) {
+        throw new Error("Invalid stored customer refund preference");
+      }
+
+      // Prevent Refund Preference Modification
+
+      if (refundMethod !== preferredRefundMethod) {
         throw new Error(
-          "This order is not eligible for refund processing",
+          "Refund method does not match the customer's preference",
         );
       }
 
-      const normalizedNote =
-        typeof note === "string" ? note.trim() : "";
+      // Validate Payment Provider
+
+      const isCOD = order.paymentMethod === "COD";
+
+      const isTestPayment =
+        order.paymentMethod === "RAZORPAY" &&
+        order.paymentProviderMode === "test";
+
+      if (!isCOD && !isTestPayment) {
+        throw new Error("Unsupported or unknown payment provider");
+      }
+
+      // Validate Refund Note
+
+      if (typeof note !== "string") {
+        throw new Error("Invalid refund note");
+      }
+
+      const normalizedNote = note.trim();
 
       if (normalizedNote.length > 300) {
-        throw new Error(
-          "Refund note cannot exceed 300 characters",
-        );
+        throw new Error("Refund note cannot exceed 300 characters");
       }
 
-      if (order.paymentMethod === "COD") {
-        if (refundConfirmed !== true) {
+      // Validate Wallet Refund
+
+      if (refundMethod === REFUND_METHOD.WALLET) {
+        if (!canProcessWalletRefund) {
           throw new Error(
-            "Please confirm that the manual refund has been completed",
+            "Wallet refund is currently unavailable for this order",
           );
+        }
+
+        if (refundConfirmed !== true) {
+          throw new Error("Please confirm the simulated wallet refund");
+        }
+      }
+
+      // Validate COD Refund
+
+      if (isCOD) {
+        if (refundConfirmed !== true) {
+          throw new Error("Please confirm the simulated COD refund");
         }
 
         if (!normalizedNote) {
-          throw new Error(
-            "Please provide a refund confirmation note",
-          );
+          throw new Error("Please provide a refund confirmation note");
         }
       }
+
+      // Execute Refund Action
 
       return executeOrderAction(() =>
         processOrderRefund(orderId, {
           refundConfirmed,
+          refundMethod,
           note: normalizedNote,
         }),
       );
@@ -379,6 +389,8 @@ const useAdminOrderDetails = (orderId) => {
       orderId,
       order,
       canProcessRefund,
+      preferredRefundMethod,
+      canProcessWalletRefund,
       executeOrderAction,
     ],
   );
@@ -395,6 +407,9 @@ const useAdminOrderDetails = (orderId) => {
     canReviewReturn,
     canCompleteReturn,
     canProcessRefund,
+
+    preferredRefundMethod,
+    canProcessWalletRefund,
 
     updateStatus,
     reviewReturn,

@@ -1,13 +1,9 @@
-
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  X,
-  PackageCheck,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { X, PackageCheck, Loader2, AlertCircle, Wallet } from "lucide-react";
+
+import { formatCurrency } from "../utils/orderFormatters.js";
 
 const MAX_NOTE_LENGTH = 500;
 
@@ -24,6 +20,8 @@ const ReturnCompletionModal = ({
   const [note, setNote] = useState("");
 
   const [error, setError] = useState("");
+
+  const isWalletOrder = order.paymentMethod === "WALLET";
 
   // Handle Return Completion
 
@@ -65,9 +63,7 @@ const ReturnCompletionModal = ({
         note: normalizedNote,
       });
     } catch (error) {
-      setError(
-        error.message || "Failed to complete return request",
-      );
+      setError(error.message || "Failed to complete return request");
     }
   };
 
@@ -114,10 +110,7 @@ const ReturnCompletionModal = ({
 
         {/* Modal Form */}
 
-        <form
-          onSubmit={handleSubmit}
-          className="flex min-h-0 flex-1 flex-col"
-        >
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="space-y-5 overflow-y-auto px-6 py-5">
             {/* Customer Return Reason */}
 
@@ -127,8 +120,7 @@ const ReturnCompletionModal = ({
               </p>
 
               <p className="mt-2 break-words text-sm leading-relaxed text-neutral-200">
-                {order.returnRequest?.reason ||
-                  "No reason provided"}
+                {order.returnRequest?.reason || "No reason provided"}
               </p>
             </div>
 
@@ -152,8 +144,8 @@ const ReturnCompletionModal = ({
                 </p>
 
                 <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-                  Confirm that all products included in this
-                  order have been received and inspected.
+                  Confirm that all products included in this order have been
+                  received and inspected.
                 </p>
               </div>
             </label>
@@ -194,8 +186,8 @@ const ReturnCompletionModal = ({
                     </p>
 
                     <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-                      All returned products are in sellable
-                      condition. Add them back to inventory.
+                      All returned products are in sellable condition. Add them
+                      back to inventory.
                     </p>
                   </div>
                 </label>
@@ -227,9 +219,8 @@ const ReturnCompletionModal = ({
                     </p>
 
                     <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-                      Returned products are damaged or
-                      unsuitable for resale. Do not add
-                      them back to inventory.
+                      Returned products are damaged or unsuitable for resale. Do
+                      not add them back to inventory.
                     </p>
                   </div>
                 </label>
@@ -273,18 +264,43 @@ const ReturnCompletionModal = ({
 
             {/* Refund Information */}
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-800/50 bg-amber-950/35 p-3.5">
-              <AlertCircle
-                size={17}
-                className="mt-0.5 shrink-0 text-amber-400"
-              />
+            {isWalletOrder ? (
+              <div className="rounded-xl border border-emerald-800/50 bg-emerald-950/35 p-4">
+                <div className="flex items-start gap-3">
+                  <Wallet
+                    size={20}
+                    className="mt-0.5 shrink-0 text-emerald-400"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-emerald-300">
+                      Automatic Wallet Refund
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-300">
+                      Completing this return will automatically credit the full
+                      order amount to the customer's CAMP NOU Wallet as
+                      simulated store credits.
+                    </p>
+                    <p className="mt-3 text-sm font-semibold text-emerald-300">
+                      Refund amount:{" "}
+                      {formatCurrency(order.pricing?.totalAmount)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-800/50 bg-amber-950/35 p-3.5">
+                <AlertCircle
+                  size={17}
+                  className="mt-0.5 shrink-0 text-amber-400"
+                />
 
-              <p className="text-xs leading-relaxed text-amber-200/90">
-                Completing this return will mark the order
-                as returned and move the payment to Refund
-                Pending. No refund is issued at this step.
-              </p>
-            </div>
+                <p className="text-xs leading-relaxed text-amber-200/90">
+                  Completing this return will mark the order as returned and
+                  move the payment to Refund Pending. No refund is issued at
+                  this step.
+                </p>
+              </div>
+            )}
 
             {/* Error Message */}
 
@@ -298,9 +314,7 @@ const ReturnCompletionModal = ({
                   className="mt-0.5 shrink-0 text-red-400"
                 />
 
-                <p className="text-sm text-red-300">
-                  {error}
-                </p>
+                <p className="text-sm text-red-300">{error}</p>
               </div>
             )}
           </div>
@@ -319,27 +333,21 @@ const ReturnCompletionModal = ({
 
             <button
               type="submit"
-              disabled={
-                actionLoading ||
-                !productReceived ||
-                !stockOption
-              }
+              disabled={actionLoading || !productReceived || !stockOption}
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#8B1D2C]/25 transition hover:bg-[#A32335] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {actionLoading ? (
                 <>
-                  <Loader2
-                    size={17}
-                    className="animate-spin"
-                  />
-
+                  <Loader2 size={17} className="animate-spin" />
                   Processing...
                 </>
               ) : (
                 <>
                   <PackageCheck size={17} />
 
-                  Complete Return
+                  {isWalletOrder
+                    ? "Complete Return & Refund"
+                    : "Complete Return"}
                 </>
               )}
             </button>

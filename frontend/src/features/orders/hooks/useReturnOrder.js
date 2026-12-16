@@ -6,6 +6,8 @@ import { useNotification } from "../../../context/NotificationContext";
 
 import { MAX_RETURN_REASON_LENGTH } from "../constants/returnConstants";
 
+const VALID_REFUND_METHODS = ["original_payment", "wallet"];
+
 const useReturnOrder = ({ orderId, onSuccess }) => {
   const [requesting, setRequesting] = useState(false);
 
@@ -15,7 +17,10 @@ const useReturnOrder = ({ orderId, onSuccess }) => {
 
   const { showNotification } = useNotification();
 
-  const handleReturnOrder = async (reason) => {
+  const handleReturnOrder = async (
+    reason,
+    refundMethod = "original_payment",
+  ) => {
     if (requestingRef.current) return false;
 
     if (!orderId) {
@@ -24,6 +29,8 @@ const useReturnOrder = ({ orderId, onSuccess }) => {
       return false;
     }
 
+    // Validate Return Reason
+
     const normalizedReason = typeof reason === "string" ? reason.trim() : "";
 
     if (
@@ -31,6 +38,18 @@ const useReturnOrder = ({ orderId, onSuccess }) => {
       normalizedReason.length > MAX_RETURN_REASON_LENGTH
     ) {
       const message = "Please provide a valid return reason";
+
+      setError(message);
+
+      showNotification(message, "error");
+
+      return false;
+    }
+
+    // Validate Refund Method
+
+    if (!VALID_REFUND_METHODS.includes(refundMethod)) {
+      const message = "Please select a valid refund method";
 
       setError(message);
 
@@ -48,12 +67,17 @@ const useReturnOrder = ({ orderId, onSuccess }) => {
     let response;
 
     try {
-      response = await requestReturn(orderId, normalizedReason);
+      // Submit Return Request With Refund Preference
+
+      response = await requestReturn(orderId, normalizedReason, refundMethod);
+
+      // Validate Return Request Response
 
       if (
         String(response?.orderId) !== String(orderId) ||
         response?.orderStatus !== "delivered" ||
-        response?.returnRequest?.status !== "requested"
+        response?.returnRequest?.status !== "requested" ||
+        response?.refundPreference?.method !== refundMethod
       ) {
         throw new Error("Invalid return request response");
       }

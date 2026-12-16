@@ -3,12 +3,19 @@ import mongoose from "mongoose";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
+import refundConfig from "../../config/refund.js";
+
 import {
   ORDER_STATUS,
   PAYMENT_METHOD,
+  PAYMENT_STATUS,
 } from "../../constants/orderConstants.js";
 
+import { REFUND_METHOD } from "../../constants/refundConstants.js";
+
 import { ORDER_ERROR_CODES } from "../../constants/orderErrorCodes.js";
+
+import { validateRefundPreference } from "../../validators/refundPreferenceValidator.js";
 
 import { createOrderError } from "./orderValidation.js";
 
@@ -17,6 +24,8 @@ const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
 const VALID_ORDER_STATUSES = Object.values(ORDER_STATUS);
+
+// Normalize Positive Integer
 
 const getPositiveInteger = (value, fallback) => {
   if (typeof value !== "string" && typeof value !== "number") {
@@ -28,6 +37,49 @@ const getPositiveInteger = (value, fallback) => {
   return Number.isSafeInteger(parsedValue) && parsedValue > 0
     ? parsedValue
     : fallback;
+};
+
+// Normalize Refund Preference
+
+const getRefundPreference = (order) => {
+  return {
+    method: order.refundPreference?.method ?? null,
+
+    selectedAt: order.refundPreference?.selectedAt ?? null,
+  };
+};
+
+// Check Wallet Refund Method Eligibility
+
+const getWalletRefundEligibility = ({ order, paymentProviderMode }) => {
+  if (
+    order.paymentMethod !== PAYMENT_METHOD.RAZORPAY ||
+    order.paymentStatus !== PAYMENT_STATUS.PAID
+  ) {
+    return false;
+  }
+
+  try {
+    validateRefundPreference({
+      refundMethod: REFUND_METHOD.WALLET,
+
+      paymentMethod: order.paymentMethod,
+
+      paymentStatus: order.paymentStatus,
+
+      providerMode: paymentProviderMode,
+
+      walletRefundEnabled: refundConfig.walletRefundEnabled,
+    });
+
+    return true;
+  } catch (error) {
+    if ([400, 409].includes(error.statusCode)) {
+      return false;
+    }
+
+    throw error;
+  }
 };
 
 // Get Customer Orders
@@ -95,17 +147,40 @@ export const getCustomerOrders = async ({
 
   const orders = await Order.find(filter)
     .select(
-      "_id orderId items pricing paymentMethod paymentStatus orderStatus inventoryStatus reservationExpiresAt returnRequest.status createdAt deliveredAt",
+      [
+        "_id",
+        "orderId",
+        "items",
+        "pricing",
+        "paymentMethod",
+        "paymentStatus",
+        "refundPreference.method",
+        "refundPreference.selectedAt",
+        "orderStatus",
+        "inventoryStatus",
+        "reservationExpiresAt",
+        "returnRequest.status",
+        "createdAt",
+        "deliveredAt",
+      ].join(" "),
     )
     .sort(sortOption)
     .skip(skip)
     .limit(pageLimit)
     .lean();
 
+  // Normalize Refund Preference For All Orders
+
+  const normalizedOrders = orders.map((order) => ({
+    ...order,
+
+    refundPreference: getRefundPreference(order),
+  }));
+
   // Return Orders And Pagination
 
   return {
-    orders,
+    orders: normalizedOrders,
 
     pagination: {
       currentPage: safePage,
@@ -147,6 +222,8 @@ export const getCustomerOrderDetails = async ({ userId, orderId }) => {
         "pricing",
         "paymentMethod",
         "paymentStatus",
+        "refundPreference.method",
+        "refundPreference.selectedAt",
         "orderStatus",
         "inventoryStatus",
         "reservationExpiresAt",
@@ -198,11 +275,26 @@ export const getCustomerOrderDetails = async ({ userId, orderId }) => {
     }
   }
 
-  // Return Order With Payment Provider Mode
+  // Determine Wallet Refund Method Eligibility
+
+  const canSelectWalletRefund = getWalletRefundEligibility({
+    order,
+    paymentProviderMode,
+  });
+
+  // Return Order Details And Refund Information
 
   return {
     ...order,
 
     paymentProviderMode,
+
+    refundPreference: getRefundPreference(order),
+
+    refundOptions: {
+      walletRefundEnabled: refundConfig.walletRefundEnabled === true,
+
+      canSelectWalletRefund,
+    },
   };
 };

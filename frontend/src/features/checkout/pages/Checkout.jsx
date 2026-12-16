@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import useCheckout from "../hooks/useCheckout";
+import useCheckoutWallet from "../hooks/useCheckoutWallet";
 import useCheckoutAddresses from "../hooks/useCheckoutAddresses";
 import useRazorpayCheckout from "../hooks/useRazorpayCheckout";
 
@@ -70,6 +71,20 @@ const Checkout = () => {
   } = useCheckout();
 
   const {
+    balance: walletBalance,
+    loading: walletLoading,
+    error: walletError,
+    walletPaymentEnabled,
+    canPayWithWallet,
+    remainingBalance,
+    insufficientAmount,
+    refreshWallet,
+  } = useCheckoutWallet({
+    userId,
+    totalAmount: checkout?.pricing?.totalAmount,
+  });
+
+  const {
     addresses,
     loading: addressesLoading,
     error: addressesError,
@@ -85,10 +100,19 @@ const Checkout = () => {
     pendingAttempt,
     hasPendingAttempt,
     shouldRefreshCheckout,
+    shouldRefreshWallet,
     submitOrder,
     checkOrderStatus,
     retryOrder,
   } = usePlaceOrder(userId);
+
+  // Refresh Wallet After Payment Errors
+
+  useEffect(() => {
+    if (shouldRefreshWallet && walletPaymentEnabled) {
+      refreshWallet();
+    }
+  }, [shouldRefreshWallet, walletPaymentEnabled, refreshWallet]);
 
   const { paymentLoading, openCheckout } = useRazorpayCheckout();
 
@@ -144,7 +168,10 @@ const Checkout = () => {
     typeof checkout?.checkoutFingerprint === "string" &&
     /^[a-f0-9]{64}$/.test(checkout.checkoutFingerprint);
 
-  const isPaymentMethodValid = ["COD", "RAZORPAY"].includes(paymentMethod);
+  const isPaymentMethodValid =
+    paymentMethod === "COD" ||
+    (paymentMethod === "RAZORPAY" && import.meta.env.DEV) ||
+    (paymentMethod === "WALLET" && canPayWithWallet);
 
   // Restore or Automatically Select Delivery Address
 
@@ -207,6 +234,10 @@ const Checkout = () => {
 
   const handleSelectPaymentMethod = (method) => {
     if (isCheckoutLocked) return;
+
+    if (method === "WALLET" && !canPayWithWallet) return;
+
+    if (method === "RAZORPAY" && !import.meta.env.DEV) return;
 
     selectPaymentMethod(method);
   };
@@ -1010,6 +1041,15 @@ const Checkout = () => {
               paymentMethod={paymentMethod}
               onSelectPaymentMethod={handleSelectPaymentMethod}
               disabled={isCheckoutLocked}
+              walletBalance={walletBalance}
+              walletLoading={walletLoading}
+              walletError={walletError}
+              walletPaymentEnabled={walletPaymentEnabled}
+              canPayWithWallet={canPayWithWallet}
+              remainingBalance={remainingBalance}
+              insufficientAmount={insufficientAmount}
+              totalAmount={checkout?.pricing?.totalAmount}
+              onRefreshWallet={refreshWallet}
             />
           </div>
 

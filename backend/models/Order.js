@@ -12,6 +12,8 @@ import {
   RETURN_STATUS,
 } from "../constants/orderConstants.js";
 
+import { REFUND_METHOD } from "../constants/refundConstants.js";
+
 const orderSchema = new mongoose.Schema(
   {
     // Order Identification
@@ -97,6 +99,21 @@ const orderSchema = new mongoose.Schema(
       ),
       default: PAYMENT_STATUS.PENDING,
       required: true,
+    },
+
+    // Customer Refund Preference
+
+    refundPreference: {
+      method: {
+        type: String,
+        enum: Object.values(REFUND_METHOD),
+        default: null,
+      },
+
+      selectedAt: {
+        type: Date,
+        default: null,
+      },
     },
 
     // Order Status

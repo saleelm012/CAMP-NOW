@@ -16,6 +16,7 @@ import wishlistRoutes from "./routes/wishlistRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import checkoutRoutes from "./routes/checkoutRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import walletRoutes from "./routes/walletRoutes.js";
 
 // Admin Order Routes
 import adminOrderRoutes from "./routes/adminOrderRoutes.js";
@@ -31,9 +32,15 @@ import multer from "multer";
 
 const app = express();
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:4173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
@@ -81,6 +88,9 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/checkout", checkoutRoutes);
 
 app.use("/api/orders", orderRoutes);
+
+// Wallet Management Routes
+app.use("/api/wallet", walletRoutes);
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

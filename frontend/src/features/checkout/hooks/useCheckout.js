@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 import { getCheckoutSummary } from "../services/checkoutService";
 
+const VALID_PAYMENT_METHODS = ["COD", "RAZORPAY", "WALLET"];
+
 const useCheckout = () => {
   const [checkout, setCheckout] = useState(null);
 
@@ -70,7 +72,7 @@ const useCheckout = () => {
   // Select Payment Method
 
   const selectPaymentMethod = useCallback((method) => {
-    if (!["COD", "RAZORPAY"].includes(method)) {
+    if (!VALID_PAYMENT_METHODS.includes(method)) {
       return;
     }
 
@@ -86,7 +88,7 @@ const useCheckout = () => {
     checkout?.deliveryAddress &&
     selectedAddressId &&
     checkoutAddressId === selectedAddressId &&
-    ["COD", "RAZORPAY"].includes(paymentMethod),
+    VALID_PAYMENT_METHODS.includes(paymentMethod),
   );
 
   return {

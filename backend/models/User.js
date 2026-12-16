@@ -53,6 +53,12 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    profileImagePublicId: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
     isActive: {
       type: Boolean,
       default: true,

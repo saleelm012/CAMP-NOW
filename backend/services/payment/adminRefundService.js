@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
+import refundConfig from "../../config/refund.js";
+
 import {
   ORDER_STATUS,
   RETURN_STATUS,
@@ -13,9 +15,15 @@ import {
 
 import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
-import { MAX_REFUND_NOTE_LENGTH } from "../../constants/refundConstants.js";
+import {
+  REFUND_METHOD,
+  MAX_REFUND_NOTE_LENGTH,
+} from "../../constants/refundConstants.js";
+
+import { validateRefundConsent } from "../../validators/refundConsentValidator.js";
 
 import { processTestRefund } from "./testRefundService.js";
+import { processWalletRefund } from "./walletRefundProcessingService.js";
 
 // Create Service Error
 
@@ -33,6 +41,7 @@ export const processOrderRefund = async ({
   orderId,
   adminId,
   refundConfirmed,
+  refundMethod = REFUND_METHOD.ORIGINAL_PAYMENT,
   note = "",
 }) => {
   // Validate IDs
@@ -52,10 +61,16 @@ export const processOrderRefund = async ({
 
   const normalizedNote = note.trim();
 
+  // Validate Refund Method
+
+  if (!Object.values(REFUND_METHOD).includes(refundMethod)) {
+    throw createError("Invalid refund method");
+  }
+
   // Find Existing Order
 
   const existingOrder = await Order.findById(orderId)
-    .select("user paymentMethod paymentStatus")
+    .select("user paymentMethod paymentStatus refundPreference")
     .lean();
 
   if (!existingOrder) {
@@ -72,6 +87,55 @@ export const processOrderRefund = async ({
 
   if (existingOrder.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING) {
     throw createError("No pending refund found", 409);
+  }
+
+  // Validate Wallet Feature Availability
+
+  if (
+    refundMethod === REFUND_METHOD.WALLET &&
+    !refundConfig.walletRefundEnabled
+  ) {
+    throw createError("Wallet refund integration is not enabled", 409);
+  }
+
+  // Validate Customer Refund Consent
+
+  validateRefundConsent({
+    order: existingOrder,
+    refundMethod,
+  });
+
+  // Handle Simulated Wallet Refund
+
+  if (refundMethod === REFUND_METHOD.WALLET) {
+    // Restrict Wallet Refund to Sandbox
+
+    if (!["development", "test"].includes(process.env.NODE_ENV)) {
+      throw createError(
+        "Wallet refunds are restricted to sandbox testing",
+        403,
+      );
+    }
+
+    // Validate Payment Method
+
+    if (existingOrder.paymentMethod !== PAYMENT_METHOD.RAZORPAY) {
+      throw createError("Unsupported wallet refund payment method", 409);
+    }
+
+    // Validate Wallet Refund Confirmation
+
+    if (refundConfirmed !== true) {
+      throw createError("Simulated wallet refund must be confirmed");
+    }
+
+    // Process Wallet Refund
+
+    return await processWalletRefund({
+      orderId,
+      adminId,
+      note: normalizedNote,
+    });
   }
 
   // Handle Razorpay Test Refund
@@ -157,6 +221,13 @@ export const processOrderRefund = async ({
           throw createError("No pending refund found", 409);
         }
 
+        // Revalidate Customer Consent Inside Transaction
+
+        validateRefundConsent({
+          order,
+          refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT,
+        });
+
         // Find Associated COD Payment
 
         const payments = await Payment.find({
@@ -181,6 +252,15 @@ export const processOrderRefund = async ({
 
         if (payment.refund?.status !== REFUND_STATUS.PENDING) {
           throw createError("Invalid refund status", 409);
+        }
+
+        // Validate Existing Refund Method
+
+        if (
+          payment.refund?.method &&
+          payment.refund.method !== REFUND_METHOD.ORIGINAL_PAYMENT
+        ) {
+          throw createError("Refund method conflict", 409);
         }
 
         // Validate Refund Amount
@@ -213,6 +293,8 @@ export const processOrderRefund = async ({
 
         payment.refund.status = REFUND_STATUS.PROCESSED;
 
+        payment.refund.method = REFUND_METHOD.ORIGINAL_PAYMENT;
+
         payment.refund.processedAt = now;
 
         // Update Payment Status
@@ -224,7 +306,10 @@ export const processOrderRefund = async ({
         payment.statusHistory.push({
           status: PAYMENT_STATUS.REFUNDED,
 
-          note: `Manual COD refund confirmed by admin ${adminId}: ${normalizedNote}`,
+          note: `Manual COD refund confirmed by admin ${adminId}: ${normalizedNote}`.slice(
+            0,
+            500,
+          ),
 
           changedAt: now,
         });
@@ -251,6 +336,8 @@ export const processOrderRefund = async ({
           paymentStatus: order.paymentStatus,
 
           refundStatus: payment.refund.status,
+
+          refundMethod: payment.refund.method,
 
           refundAmount: payment.refund.amount,
 

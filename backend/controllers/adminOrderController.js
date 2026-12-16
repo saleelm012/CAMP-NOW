@@ -1,4 +1,3 @@
-
 import {
   getAdminOrders,
   getAdminOrderDetails,
@@ -136,8 +135,7 @@ export const completeOrderReturn = async (req, res) => {
       });
     }
 
-    const { productReceived, restoreStock, note } =
-      req.body ?? {};
+    const { productReceived, restoreStock, note } = req.body ?? {};
 
     const result = await completeReturnRequest({
       orderId: req.params.orderId,
@@ -153,27 +151,35 @@ export const completeOrderReturn = async (req, res) => {
   }
 };
 
-
 // Process Order Refund
 
 export const processRefund = async (req, res) => {
   res.set("Cache-Control", "no-store");
 
   try {
+    // Validate Admin Authentication
+
     if (!req.admin?._id) {
       return res.status(401).json({
         message: "Admin authentication required",
       });
     }
 
-    const { refundConfirmed, note } = req.body ?? {};
+    // Extract Refund Request Details
+
+    const { refundConfirmed, refundMethod, note } = req.body ?? {};
+
+    // Process Refund
 
     const result = await processOrderRefund({
       orderId: req.params.orderId,
       adminId: req.admin._id,
       refundConfirmed,
+      refundMethod,
       note,
     });
+
+    // Return Refund Result
 
     return res.status(200).json(result);
   } catch (error) {

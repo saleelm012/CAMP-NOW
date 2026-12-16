@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { getCookieOptions } from "../utils/cookieOptions.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
@@ -9,10 +10,7 @@ import hashOtp from "../utils/hashOtp.js";
 import sendOtpEmail from "../services/emailService.js";
 import mongoose from "mongoose";
 
-import sharp from "sharp";
-import fs from "node:fs/promises";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { uploadImage, deleteImage } from "../services/imageService.js";
 
 const registerUser = async (req, res) => {
   try {
@@ -509,11 +507,8 @@ const loginUser = async (req, res) => {
     );
 
     res.cookie("accessToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      ...getCookieOptions(),
       maxAge: 24 * 60 * 60 * 1000,
-      path: "/",
     });
 
     return res.status(200).json({
@@ -955,99 +950,89 @@ const updateProfile = async (req, res) => {
 };
 
 const uploadProfileImage = async (req, res) => {
-  let savedFile;
+  let uploadedImage;
+  let updateStarted = false;
+
+  const cleanupImage = async (publicId) => {
+    if (!publicId) return;
+    try {
+      await deleteImage(publicId);
+    } catch (error) {
+      console.error("Profile image cleanup failed:", publicId);
+    }
+  };
 
   try {
     const userId = req.user._id;
 
-    // Check whether image is uploaded
     if (!req.file) {
-      return res.status(400).json({
-        message: "Please select an image",
-      });
+      return res.status(400).json({ message: "Please select an image" });
     }
 
-    // Process and validate image
-    let processedImage;
-
-    try {
-      const image = sharp(req.file.buffer, {
-        limitInputPixels: 20000000,
-      });
-
-      const metadata = await image.metadata();
-
-      if (!["jpeg", "png", "webp"].includes(metadata.format)) {
-        return res.status(400).json({
-          message: "Invalid image format",
-        });
-      }
-
-      processedImage = await image
-        .rotate()
-        .resize(400, 400, {
-          fit: "cover",
-        })
-        .webp({ quality: 80 })
-        .toBuffer();
-    } catch (error) {
-      return res.status(400).json({
-        message: "Invalid or corrupted image",
-      });
-    }
-
-    // Create upload directory
-    const uploadDir = path.join(process.cwd(), "uploads", "profiles");
-
-    await fs.mkdir(uploadDir, {
-      recursive: true,
+    uploadedImage = await uploadImage(req.file.buffer, "camp-nou/profiles", {
+      width: 400,
+      height: 400,
+      fit: "cover",
+      withoutEnlargement: false,
+      quality: 80,
     });
 
-    // Generate unique filename
-    const filename = `${randomUUID()}.webp`;
-
-    const filePath = path.join(uploadDir, filename);
-
-    // Save processed image
-    await fs.writeFile(filePath, processedImage);
-
-    savedFile = filePath;
-
-    const imagePath = `/uploads/profiles/${filename}`;
-
-    // Update MongoDB
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
+    // Atomically replace the image and retrieve the previous image ID.
+    updateStarted = true;
+    const previousUser = await User.findOneAndUpdate(
+      { _id: userId, isActive: true },
       {
-        profileImage: imagePath,
+        $set: {
+          profileImage: uploadedImage.url,
+          profileImagePublicId: uploadedImage.publicId,
+        },
       },
-      {
-        returnDocument: "after",
-        runValidators: true,
-      },
-    ).select("name email phone profileImage");
+      { returnDocument: "before", runValidators: true },
+    ).select("name email phone profileImage +profileImagePublicId");
 
-    if (!updatedUser) {
-      await fs.unlink(savedFile).catch(() => {});
-
-      return res.status(404).json({
-        message: "User not found",
-      });
+    if (!previousUser) {
+      await cleanupImage(uploadedImage.publicId);
+      return res.status(404).json({ message: "Active user not found" });
     }
 
-    savedFile = null;
+    const newImage = uploadedImage;
+    uploadedImage = null;
+
+    if (previousUser.profileImagePublicId !== newImage.publicId) {
+      await cleanupImage(previousUser.profileImagePublicId);
+    }
 
     return res.status(200).json({
       message: "Profile image updated successfully",
-      user: updatedUser,
+      user: {
+        _id: previousUser._id,
+        name: previousUser.name,
+        email: previousUser.email,
+        phone: previousUser.phone,
+        profileImage: newImage.url,
+      },
     });
   } catch (error) {
-    if (savedFile) {
-      await fs.unlink(savedFile).catch(() => {});
+    if (uploadedImage && !updateStarted) {
+      await cleanupImage(uploadedImage.publicId);
+    } else if (uploadedImage) {
+      // A database/network error can leave the write outcome uncertain.
+      // Retain the image rather than risk deleting a referenced asset.
+      console.error(
+        "Profile image update requires review:",
+        uploadedImage.publicId,
+      );
     }
 
-    return res.status(500).json({
-      message: "Failed to upload profile image",
+    const status = [400, 502].includes(error.statusCode)
+      ? error.statusCode
+      : 500;
+
+    return res.status(status).json({
+      message:
+        status === 400
+          ? "Invalid or corrupted image"
+          : "Failed to upload profile image",
     });
   }
 };
@@ -1055,10 +1040,7 @@ const uploadProfileImage = async (req, res) => {
 const logoutUser = (req, res) => {
   try {
     res.clearCookie("accessToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getCookieOptions(),
     });
 
     return res.status(200).json({
@@ -1185,10 +1167,7 @@ const changePassword = async (req, res) => {
 
     // Clear authentication cookie
     res.clearCookie("accessToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getCookieOptions(),
     });
 
     return res.status(200).json({
@@ -1450,10 +1429,7 @@ const verifyEmailChangeOtp = async (req, res) => {
     }
 
     res.clearCookie("accessToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...getCookieOptions(),
     });
 
     return res.status(200).json({

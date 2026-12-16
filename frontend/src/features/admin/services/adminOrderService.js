@@ -114,13 +114,18 @@ export const completeOrderReturn = async (
 
 export const processOrderRefund = async (
   orderId,
-  { refundConfirmed = false, note = "" } = {},
+  {
+    refundConfirmed = false,
+    refundMethod = "original_payment",
+    note = "",
+  } = {},
 ) => {
   try {
     const response = await adminOrderApi.patch(
       `/${encodeURIComponent(orderId)}/refund`,
       {
         refundConfirmed,
+        refundMethod,
         note,
       },
     );

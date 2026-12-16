@@ -12,12 +12,10 @@ import OrderStatusBadge from "./OrderStatusBadge.jsx";
 import {
   formatCurrency,
   formatDateTime,
+  getPaymentMethodLabel,
 } from "../utils/orderFormatters.js";
 
-import {
-  PAYMENT_METHOD,
-  formatStatusLabel,
-} from "../constants/orderConstants.js";
+import { formatStatusLabel } from "../constants/orderConstants.js";
 
 const Section = ({ title, icon: Icon, children }) => {
   return (
@@ -65,21 +63,17 @@ const OrderDetailsContent = ({ order }) => {
 
   const currency = pricing?.currency || "INR";
 
-  const formatAmount = (amount) =>
-    formatCurrency(amount, currency);
+  const formatAmount = (amount) => formatCurrency(amount, currency);
 
   const sortedHistory = [...statusHistory].sort(
-  (a, b) =>
-    new Date(a.changedAt) - new Date(b.changedAt),
-);
+    (a, b) => new Date(a.changedAt) - new Date(b.changedAt),
+  );
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
-
       {/* Left Column */}
 
       <div className="min-w-0 space-y-6 xl:col-span-2">
-
         {/* Order Items */}
 
         <Section title="Order Items" icon={Package}>
@@ -97,17 +91,12 @@ const OrderDetailsContent = ({ order }) => {
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <ImageOff
-                      size={24}
-                      className="text-neutral-500"
-                    />
+                    <ImageOff size={24} className="text-neutral-500" />
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-white">
-                    {item.name}
-                  </h3>
+                  <h3 className="font-bold text-white">{item.name}</h3>
 
                   <div className="mt-2 flex flex-wrap gap-2 text-xs text-neutral-300">
                     <span className="rounded-lg border border-neutral-800 bg-neutral-950/70 px-2.5 py-1 capitalize">
@@ -134,16 +123,12 @@ const OrderDetailsContent = ({ order }) => {
                       </span>
                     )}
 
-                    <span className="text-xs text-neutral-400">
-                      per item
-                    </span>
+                    <span className="text-xs text-neutral-400">per item</span>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-xs text-neutral-400">
-                    Item Total
-                  </p>
+                  <p className="text-xs text-neutral-400">Item Total</p>
 
                   <p className="mt-1 font-bold text-white">
                     {formatAmount(item.itemTotal)}
@@ -169,7 +154,7 @@ const OrderDetailsContent = ({ order }) => {
                   className="relative flex gap-4 pb-6 last:pb-0"
                 >
                   {index !== sortedHistory.length - 1 && (
-                    <div className="absolute left-[7px] top-4 h-full w-px bg-neutral-800" />
+                    <div className="absolute left-1.75 top-4 h-full w-px bg-neutral-800" />
                   )}
 
                   <div className="relative z-10 mt-1 h-4 w-4 shrink-0 rounded-full border-4 border-neutral-800 bg-[#8B1D2C]" />
@@ -182,7 +167,7 @@ const OrderDetailsContent = ({ order }) => {
                     </p>
 
                     {entry.note && (
-                      <p className="mt-2 break-words text-sm text-neutral-300">
+                      <p className="mt-2 wrap-break-word text-sm text-neutral-300">
                         {entry.note}
                       </p>
                     )}
@@ -200,9 +185,7 @@ const OrderDetailsContent = ({ order }) => {
             <div className="space-y-3">
               <InformationRow
                 label="Cancelled At"
-                value={formatDateTime(
-                  cancellation.cancelledAt,
-                )}
+                value={formatDateTime(cancellation.cancelledAt)}
               />
 
               <InformationRow
@@ -215,62 +198,47 @@ const OrderDetailsContent = ({ order }) => {
 
         {/* Return Information */}
 
-        {returnRequest?.status &&
-          returnRequest.status !== "none" && (
-            <Section title="Return Details" icon={Package}>
-              <div className="space-y-3">
-                <InformationRow
-                  label="Return Status"
-                  value={formatStatusLabel(
-                    returnRequest.status,
-                  )}
-                />
+        {returnRequest?.status && returnRequest.status !== "none" && (
+          <Section title="Return Details" icon={Package}>
+            <div className="space-y-3">
+              <InformationRow
+                label="Return Status"
+                value={formatStatusLabel(returnRequest.status)}
+              />
 
-                <InformationRow
-                  label="Requested At"
-                  value={formatDateTime(
-                    returnRequest.requestedAt,
-                  )}
-                />
+              <InformationRow
+                label="Requested At"
+                value={formatDateTime(returnRequest.requestedAt)}
+              />
 
-                <InformationRow
-                  label="Reason"
-                  value={returnRequest.reason || "—"}
-                />
+              <InformationRow
+                label="Reason"
+                value={returnRequest.reason || "—"}
+              />
 
-                {returnRequest.adminNote && (
-                  <InformationRow
-                    label="Admin Note"
-                    value={returnRequest.adminNote}
-                  />
-                )}
-              </div>
-            </Section>
-          )}
+              {returnRequest.adminNote && (
+                <InformationRow
+                  label="Admin Note"
+                  value={returnRequest.adminNote}
+                />
+              )}
+            </div>
+          </Section>
+        )}
       </div>
 
       {/* Right Column */}
 
       <div className="min-w-0 space-y-6">
-
         {/* Customer Information */}
 
         <Section title="Customer Information" icon={UserRound}>
           <div className="space-y-3">
-            <InformationRow
-              label="Name"
-              value={customer?.name}
-            />
+            <InformationRow label="Name" value={customer?.name} />
 
-            <InformationRow
-              label="Email"
-              value={customer?.email}
-            />
+            <InformationRow label="Email" value={customer?.email} />
 
-            <InformationRow
-              label="Phone"
-              value={customer?.phone}
-            />
+            <InformationRow label="Phone" value={customer?.phone} />
           </div>
         </Section>
 
@@ -300,8 +268,7 @@ const OrderDetailsContent = ({ order }) => {
               )}
 
               <p>
-                {deliveryAddress.city},{" "}
-                {deliveryAddress.state} -{" "}
+                {deliveryAddress.city}, {deliveryAddress.state} -{" "}
                 {deliveryAddress.pincode}
               </p>
 
@@ -324,13 +291,7 @@ const OrderDetailsContent = ({ order }) => {
           <div className="space-y-4">
             <InformationRow
               label="Payment Method"
-              value={
-                paymentMethod === PAYMENT_METHOD.COD
-                  ? "Cash on Delivery"
-                  : paymentMethod === PAYMENT_METHOD.RAZORPAY
-                    ? "Online Payment"
-                    : "Unknown"
-              }
+              value={getPaymentMethodLabel(paymentMethod)}
             />
 
             <InformationRow
@@ -374,15 +335,10 @@ const OrderDetailsContent = ({ order }) => {
               value={formatAmount(pricing?.shippingCharge)}
             />
 
-            <InformationRow
-              label="Tax"
-              value={formatAmount(pricing?.tax)}
-            />
+            <InformationRow label="Tax" value={formatAmount(pricing?.tax)} />
 
             <div className="flex items-center justify-between border-t border-neutral-800 pt-4">
-              <span className="font-bold text-neutral-200">
-                Total Amount
-              </span>
+              <span className="font-bold text-neutral-200">Total Amount</span>
 
               <span className="text-xl font-extrabold text-[#E5A8B0]">
                 {formatAmount(pricing?.totalAmount)}

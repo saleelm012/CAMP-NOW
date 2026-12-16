@@ -1,11 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 
-import { PackageX, X, Info, LoaderCircle } from "lucide-react";
+import { PackageX, X, Info, LoaderCircle, Wallet } from "lucide-react";
+
+import RefundMethodSelector from "../RefundMethodSelector";
 
 import {
   CANCELLATION_REASONS,
   MAX_CANCELLATION_REASON_LENGTH,
 } from "../../constants/cancellationConstants";
+
+const REFUND_METHOD = Object.freeze({
+  ORIGINAL_PAYMENT: "original_payment",
+  WALLET: "wallet",
+});
 
 const CancelOrderModal = ({
   isOpen,
@@ -13,12 +20,19 @@ const CancelOrderModal = ({
   onConfirm,
   cancelling = false,
   error = "",
+  requiresRefund = false,
+  canSelectWalletRefund = false,
+  isWalletOrder = false,
 }) => {
   const dialogRef = useRef(null);
 
   const [selectedReason, setSelectedReason] = useState("");
 
   const [customReason, setCustomReason] = useState("");
+
+  const [refundMethod, setRefundMethod] = useState(
+    REFUND_METHOD.ORIGINAL_PAYMENT,
+  );
 
   // Manage Modal Visibility
 
@@ -40,8 +54,17 @@ const CancelOrderModal = ({
     if (!isOpen) {
       setSelectedReason("");
       setCustomReason("");
+      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
     }
   }, [isOpen]);
+
+  // Reset Wallet Selection When Eligibility Changes
+
+  useEffect(() => {
+    if (isWalletOrder || !requiresRefund || !canSelectWalletRefund) {
+      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
+    }
+  }, [isWalletOrder, requiresRefund, canSelectWalletRefund]);
 
   // Determine Final Cancellation Reason
 
@@ -51,6 +74,22 @@ const CancelOrderModal = ({
   const isValidReason =
     finalReason.length > 0 &&
     finalReason.length <= MAX_CANCELLATION_REASON_LENGTH;
+
+  // Determine Refund Method
+
+  const selectedRefundMethod = isWalletOrder
+    ? REFUND_METHOD.WALLET
+    : requiresRefund
+      ? refundMethod
+      : undefined;
+
+  // Validate Refund Method
+
+  const isValidRefundMethod =
+    isWalletOrder ||
+    !requiresRefund ||
+    refundMethod === REFUND_METHOD.ORIGINAL_PAYMENT ||
+    (refundMethod === REFUND_METHOD.WALLET && canSelectWalletRefund);
 
   // Handle Modal Close
 
@@ -73,9 +112,11 @@ const CancelOrderModal = ({
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (cancelling || !isValidReason) return;
+    if (cancelling || !isValidReason || !isValidRefundMethod) {
+      return;
+    }
 
-    await onConfirm(finalReason);
+    await onConfirm(finalReason, selectedRefundMethod);
   };
 
   return (
@@ -177,14 +218,64 @@ const CancelOrderModal = ({
             )}
           </fieldset>
 
+          {/* Refund Method Selection */}
+
+          {requiresRefund && !isWalletOrder && (
+            <div className="border-t border-slate-200 pt-4">
+              <RefundMethodSelector
+                value={refundMethod}
+                onChange={setRefundMethod}
+                canSelectWalletRefund={canSelectWalletRefund}
+                disabled={cancelling}
+              />
+            </div>
+          )}
+
+          {/* Automatic Wallet Refund Information */}
+
+          {isWalletOrder && (
+            <div className="border-t border-slate-200 pt-4">
+              <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                Refund Method
+              </h3>
+
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-white text-emerald-600">
+                  <Wallet size={20} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-emerald-900">
+                      CAMP NOU Wallet
+                    </p>
+
+                    <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                      Automatic
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-xs leading-relaxed text-emerald-700">
+                    The full order amount will be credited back to your
+                    simulated wallet balance upon successful cancellation.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Cancellation Information */}
 
           <div className="flex items-start gap-2.5 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
             <Info size={17} className="mt-0.5 shrink-0" />
 
             <p>
-              Once cancelled, this order cannot be restored. For prepaid orders,
-              a refund request will be initiated.
+              Once cancelled, this order cannot be restored.
+              {isWalletOrder
+                ? " Your simulated wallet refund will be processed automatically."
+                : requiresRefund
+                  ? " A simulated refund request will be initiated using your selected refund method."
+                  : ""}
             </p>
           </div>
 
@@ -215,7 +306,7 @@ const CancelOrderModal = ({
 
           <button
             type="submit"
-            disabled={cancelling || !isValidReason}
+            disabled={cancelling || !isValidReason || !isValidRefundMethod}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {cancelling ? (

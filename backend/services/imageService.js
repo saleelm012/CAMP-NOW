@@ -2,8 +2,16 @@ import sharp from "sharp";
 import cloudinary from "../config/cloudinary.js";
 
 // Process and optimize image
-const processImage = async (buffer) => {
+const processImage = async (buffer, options = {}) => {
   try {
+    const {
+      width = 1200,
+      height = 1200,
+      fit = "inside",
+      withoutEnlargement = true,
+      quality = 80,
+    } = options;
+
     const image = sharp(buffer, {
       limitInputPixels: 20000000,
     });
@@ -19,12 +27,12 @@ const processImage = async (buffer) => {
     return await image
       .rotate()
       .resize({
-        width: 1200,
-        height: 1200,
-        fit: "inside",
-        withoutEnlargement: true,
+        width,
+        height,
+        fit,
+        withoutEnlargement,
       })
-      .webp({ quality: 80 })
+      .webp({ quality })
       .toBuffer();
   } catch (error) {
     const imageError = new Error("Invalid or unsupported image");
@@ -36,8 +44,12 @@ const processImage = async (buffer) => {
 };
 
 // Upload single image
-export const uploadImage = async (buffer, folder = "camp-nou/products") => {
-  const processedBuffer = await processImage(buffer);
+export const uploadImage = async (
+  buffer,
+  folder = "camp-nou/products",
+  options = {},
+) => {
+  const processedBuffer = await processImage(buffer, options);
 
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(

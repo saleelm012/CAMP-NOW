@@ -111,6 +111,9 @@ export const getPaymentMethodLabel = (method) => {
     case "RAZORPAY":
       return "Online Payment (Razorpay)";
 
+    case "WALLET":
+      return "Wallet Payment";
+
     default:
       return "Unknown Payment Method";
   }
@@ -199,9 +202,27 @@ export const canCancelOrder = (order) => {
     return false;
   }
 
-  // Allow Pending Cash on Delivery Orders Only
+  // Allow Pending Cash on Delivery Orders
 
-  return order.paymentMethod === "COD" && order.paymentStatus === "pending";
+  const isCODOrder =
+    order.paymentMethod === "COD" && order.paymentStatus === "pending";
+
+  // Allow Paid Razorpay Test Orders
+
+  const isPaidTestOrder =
+    import.meta.env.DEV &&
+    order.paymentMethod === "RAZORPAY" &&
+    order.paymentStatus === "paid" &&
+    order.paymentProviderMode === "test";
+
+  // Allow Paid Wallet Orders in Development Mode
+
+  const isPaidWalletOrder =
+    import.meta.env.DEV &&
+    order.paymentMethod === "WALLET" &&
+    order.paymentStatus === "paid";
+
+  return isCODOrder || isPaidTestOrder || isPaidWalletOrder;
 };
 
 // Check Pending Payment Cancellation Eligibility

@@ -1,18 +1,31 @@
-
 import mongoose from "mongoose";
+
+import { randomUUID } from "node:crypto";
 
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
+
+import paymentConfig from "../../config/payment.js";
 
 import {
   ORDER_STATUS,
   RETURN_STATUS,
   INVENTORY_STATUS,
+  PAYMENT_METHOD,
   PAYMENT_STATUS,
   REFUND_STATUS,
 } from "../../constants/orderConstants.js";
 
+import {
+  REFUND_METHOD,
+  REFUND_REQUEST_STATE,
+} from "../../constants/refundConstants.js";
+
+import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
+
 import { releaseOrderStock } from "./orderInventory.js";
+
+import { refundToWallet } from "../wallet/walletRefundService.js";
 
 // Create Service Error
 
@@ -63,9 +76,7 @@ export const completeReturnRequest = async ({
   const normalizedNote = note.trim();
 
   if (!restoreStock && !normalizedNote) {
-    throw createError(
-      "Reason is required when stock is not restored",
-    );
+    throw createError("Reason is required when stock is not restored");
   }
 
   // Start Transaction
@@ -85,9 +96,7 @@ export const completeReturnRequest = async ({
 
         // Prevent Duplicate Return Completion
 
-        if (
-          order.returnRequest?.status === RETURN_STATUS.COMPLETED
-        ) {
+        if (order.returnRequest?.status === RETURN_STATUS.COMPLETED) {
           throw createError("Return is already completed", 409);
         }
 
@@ -99,9 +108,7 @@ export const completeReturnRequest = async ({
 
         // Validate Return Approval
 
-        if (
-          order.returnRequest?.status !== RETURN_STATUS.APPROVED
-        ) {
+        if (order.returnRequest?.status !== RETURN_STATUS.APPROVED) {
           throw createError("Return request must be approved first", 409);
         }
 
@@ -117,6 +124,23 @@ export const completeReturnRequest = async ({
           throw createError("Order payment is not completed", 409);
         }
 
+        // Identify Wallet Order
+
+        const isWalletOrder = order.paymentMethod === PAYMENT_METHOD.WALLET;
+
+        // Restrict Simulated Wallet Returns
+
+        if (
+          isWalletOrder &&
+          (!["development", "test"].includes(process.env.NODE_ENV) ||
+            paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST)
+        ) {
+          throw createError(
+            "Wallet returns are available only in test mode",
+            403,
+          );
+        }
+
         // Find Paid Payment Record
 
         const payments = await Payment.find({
@@ -129,10 +153,7 @@ export const completeReturnRequest = async ({
           .session(session);
 
         if (payments.length !== 1) {
-          throw createError(
-            "Unable to identify a unique paid payment",
-            409,
-          );
+          throw createError("Unable to identify a unique paid payment", 409);
         }
 
         const payment = payments[0];
@@ -153,6 +174,46 @@ export const completeReturnRequest = async ({
         }
 
         const now = new Date();
+
+        // Validate Wallet Payment and Refund Preference
+
+        if (isWalletOrder) {
+          if (
+            payment.attemptNumber !== 1 ||
+            !payment.paidAt ||
+            payment.razorpayOrderId ||
+            payment.razorpayPaymentId ||
+            !Number.isSafeInteger(payment.amount) ||
+            payment.amount <= 0 ||
+            payment.currency !== "INR"
+          ) {
+            throw createError("Invalid wallet payment information", 409);
+          }
+
+          if (
+            payment.refund?.requestState !== REFUND_REQUEST_STATE.NOT_STARTED ||
+            payment.refund?.requestId ||
+            payment.refund?.razorpayRefundId ||
+            payment.refund?.method
+          ) {
+            throw createError(
+              "Wallet payment already contains refund information",
+              409,
+            );
+          }
+
+          const selectedAt = order.refundPreference?.selectedAt
+            ? new Date(order.refundPreference.selectedAt).getTime()
+            : NaN;
+
+          if (
+            order.refundPreference?.method !== REFUND_METHOD.WALLET ||
+            !Number.isFinite(selectedAt) ||
+            selectedAt > now.getTime()
+          ) {
+            throw createError("Invalid wallet refund preference", 409);
+          }
+        }
 
         // Restore Resellable Product Stock
 
@@ -208,6 +269,58 @@ export const completeReturnRequest = async ({
           changedAt: now,
         });
 
+        // Process Automatic Wallet Refund
+
+        if (isWalletOrder) {
+          // Prepare Wallet Refund Metadata
+
+          payment.refund.method = REFUND_METHOD.WALLET;
+
+          payment.refund.requestId = randomUUID();
+
+          payment.refund.requestState = REFUND_REQUEST_STATE.PROCESSING;
+
+          payment.refund.initiatedBy = adminId;
+
+          payment.refund.initiatedAt = now;
+
+          // Credit Simulated Wallet Balance
+
+          const walletRefund = await refundToWallet({
+            order,
+            payment,
+            session,
+          });
+
+          // Prevent Duplicate Wallet Credits
+
+          if (walletRefund.alreadyProcessed) {
+            throw createError("Wallet refund has already been processed", 409);
+          }
+
+          // Complete Wallet Refund
+
+          payment.status = PAYMENT_STATUS.REFUNDED;
+
+          payment.refund.status = REFUND_STATUS.PROCESSED;
+
+          payment.refund.requestState = REFUND_REQUEST_STATE.COMPLETED;
+
+          payment.refund.processedAt = now;
+
+          order.paymentStatus = PAYMENT_STATUS.REFUNDED;
+
+          // Update Wallet Refund Payment History
+
+          payment.statusHistory.push({
+            status: PAYMENT_STATUS.REFUNDED,
+
+            note: "Simulated wallet refund completed after return",
+
+            changedAt: now,
+          });
+        }
+
         // Save Order and Payment
 
         await order.save({ session });
@@ -217,7 +330,9 @@ export const completeReturnRequest = async ({
         // Return Completion Response
 
         return {
-          message: "Return completed successfully. Refund is pending.",
+          message: isWalletOrder
+            ? "Return completed successfully. Simulated refund credited to wallet."
+            : "Return completed successfully. Refund is pending.",
 
           orderId: order._id,
 
@@ -230,6 +345,16 @@ export const completeReturnRequest = async ({
           paymentStatus: order.paymentStatus,
 
           stockRestored: restoreStock,
+
+          refundStatus: payment.refund.status,
+
+          ...(isWalletOrder && {
+            refundMethod: REFUND_METHOD.WALLET,
+
+            refundAmount: payment.refund.amount,
+
+            currency: payment.currency,
+          }),
         };
       },
       {

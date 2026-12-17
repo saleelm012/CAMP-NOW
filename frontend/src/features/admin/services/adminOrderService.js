@@ -19,7 +19,7 @@ const handleApiError = (error, fallbackMessage) => {
 
 export const getAdminOrders = async (params = {}, signal) => {
   try {
-    const response = await adminOrderApi.get("/", {
+    const response = await adminOrderApi.get("", {
       params,
       signal,
     });

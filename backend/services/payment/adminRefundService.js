@@ -5,6 +5,8 @@ import Payment from "../../models/Payment.js";
 
 import refundConfig from "../../config/refund.js";
 
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+
 import {
   ORDER_STATUS,
   RETURN_STATUS,
@@ -110,7 +112,7 @@ export const processOrderRefund = async ({
   if (refundMethod === REFUND_METHOD.WALLET) {
     // Restrict Wallet Refund to Sandbox
 
-    if (!["development", "test"].includes(process.env.NODE_ENV)) {
+    if (!isSandboxPaymentEnabled()) {
       throw createError(
         "Wallet refunds are restricted to sandbox testing",
         403,

@@ -1,7 +1,7 @@
 import Order from "../models/Order.js";
 import Payment from "../models/Payment.js";
 
-import paymentConfig from "../config/payment.js";
+import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -46,8 +46,7 @@ let nextAllowedRunAt = 0;
 // Validate Test Environment
 
 const isTestEnvironment = () =>
-  ["development", "test"].includes(process.env.NODE_ENV) &&
-  paymentConfig.mode === PAYMENT_PROVIDER_MODE.TEST &&
+  isSandboxPaymentEnabled() &&
   process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_");
 
 // Detect Gateway Rate Limit

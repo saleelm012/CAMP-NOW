@@ -9,9 +9,11 @@ import {
 
 import { formatWalletAmount } from "../../wallet/utils/walletUtils";
 
-// Enable Razorpay Test Payment Only In Development
+import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
 
-const TEST_PAYMENT_ENABLED = import.meta.env.DEV;
+// Check Sandbox Payment Availability
+
+const TEST_PAYMENT_ENABLED = isSandboxPaymentEnabled();
 
 const PAYMENT_OPTIONS = [
   {

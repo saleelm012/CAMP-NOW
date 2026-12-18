@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 
 import { getWalletBalance } from "../../wallet/services/walletService";
 
-const WALLET_PAYMENT_ENABLED = import.meta.env.DEV;
+import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
+
+const WALLET_PAYMENT_ENABLED = isSandboxPaymentEnabled();
 
 const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
   const [wallet, setWallet] = useState(null);
@@ -78,31 +80,26 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
 
   const hasValidWallet = Boolean(
     wallet &&
-      wallet.userId === userId &&
-      Number.isSafeInteger(wallet.balance) &&
-      wallet.balance >= 0,
+    wallet.userId === userId &&
+    Number.isSafeInteger(wallet.balance) &&
+    wallet.balance >= 0,
   );
 
   const balance = hasValidWallet ? wallet.balance : null;
 
   // Validate Order Amount
 
-  const hasValidAmount =
-    Number.isSafeInteger(totalAmount) && totalAmount > 0;
+  const hasValidAmount = Number.isSafeInteger(totalAmount) && totalAmount > 0;
 
   // Check Sufficient Balance
 
   const hasSufficientBalance = Boolean(
-    hasValidWallet &&
-      hasValidAmount &&
-      balance >= totalAmount,
+    hasValidWallet && hasValidAmount && balance >= totalAmount,
   );
 
   // Calculate Remaining Balance
 
-  const remainingBalance = hasSufficientBalance
-    ? balance - totalAmount
-    : null;
+  const remainingBalance = hasSufficientBalance ? balance - totalAmount : null;
 
   // Calculate Insufficient Amount
 
@@ -114,10 +111,7 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
   // Check Wallet Payment Availability
 
   const canPayWithWallet = Boolean(
-    WALLET_PAYMENT_ENABLED &&
-      !loading &&
-      !error &&
-      hasSufficientBalance,
+    WALLET_PAYMENT_ENABLED && !loading && !error && hasSufficientBalance,
   );
 
   // Refresh Wallet Balance

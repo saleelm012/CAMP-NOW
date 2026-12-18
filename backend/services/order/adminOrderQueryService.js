@@ -5,6 +5,8 @@ import Payment from "../../models/Payment.js";
 
 import refundConfig from "../../config/refund.js";
 
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+
 import {
   ORDER_STATUS,
   PAYMENT_STATUS,
@@ -45,7 +47,7 @@ const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
 
   const isWalletRefundEligible =
     walletRefundEnabled &&
-    ["development", "test"].includes(process.env.NODE_ENV) &&
+    isSandboxPaymentEnabled() &&
     process.env.PAYMENT_MODE === "test" &&
     order.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
     order.paymentStatus === PAYMENT_STATUS.REFUND_PENDING &&

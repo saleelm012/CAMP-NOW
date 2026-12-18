@@ -4,6 +4,8 @@ import { PAYMENT_PROVIDER_MODE } from "../constants/paymentGatewayConstants.js";
 
 import { REFUND_METHOD } from "../constants/refundConstants.js";
 
+import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
+
 // Create Validation Error
 
 const createError = (message, statusCode = 400) => {
@@ -50,10 +52,7 @@ export const validateRefundPreference = ({
 
   // Restrict Wallet Refund to Test Environment
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    process.env.PAYMENT_MODE !== "test"
-  ) {
+  if (!isSandboxPaymentEnabled() || process.env.PAYMENT_MODE !== "test") {
     throw createError("Wallet refund is unavailable in this environment", 409);
   }
 

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import paymentConfig from "../../config/payment.js";
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -13,7 +13,6 @@ import {
   REFUND_STATUS,
 } from "../../constants/orderConstants.js";
 
-import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
 import {
   REFUND_METHOD,
@@ -46,18 +45,15 @@ export const cancelWalletOrder = async ({
     );
   }
 
-  // Restrict Wallet Cancellation to Test Environment
+ // Restrict Wallet Cancellation to Test Environment
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST
-  ) {
-    throw createOrderError(
-      "Wallet cancellation is restricted to test mode",
-      403,
-      ORDER_ERROR_CODES.UNSUPPORTED_PAYMENT_METHOD,
-    );
-  }
+if (!isSandboxPaymentEnabled()) {
+  throw createOrderError(
+    "Wallet cancellation is restricted to test mode",
+    403,
+    ORDER_ERROR_CODES.UNSUPPORTED_PAYMENT_METHOD,
+  );
+}
 
   // Validate Order Ownership
 

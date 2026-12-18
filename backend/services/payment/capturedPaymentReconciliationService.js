@@ -15,7 +15,7 @@ import {
   GATEWAY_ORDER_STATUS,
 } from "../../constants/paymentGatewayConstants.js";
 
-import paymentConfig from "../../config/payment.js";
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 
 import { getRazorpayClient } from "./razorpayClient.js";
 
@@ -57,9 +57,10 @@ export const reconcileCapturedPayment = async ({
 }) => {
   // Allow reconciliation only in Razorpay Test Mode
 
+  // Allow reconciliation only in Razorpay Test Mode
+
   if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST ||
+    !isSandboxPaymentEnabled() ||
     !process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_") ||
     !process.env.RAZORPAY_KEY_SECRET
   ) {

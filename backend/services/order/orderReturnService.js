@@ -4,8 +4,7 @@ import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
 import refundConfig from "../../config/refund.js";
-import paymentConfig from "../../config/payment.js";
-
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 import {
   RETURN_STATUS,
   RETURNABLE_ORDER_STATUSES,
@@ -23,8 +22,6 @@ import {
   REFUND_METHOD,
   REFUND_REQUEST_STATE,
 } from "../../constants/refundConstants.js";
-
-import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
 import { ORDER_ERROR_CODES } from "../../constants/orderErrorCodes.js";
 
@@ -192,11 +189,7 @@ export const requestCustomerReturn = async ({
 
         // Restrict Simulated Wallet Returns
 
-        if (
-          isWalletOrder &&
-          (!["development", "test"].includes(process.env.NODE_ENV) ||
-            paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST)
-        ) {
+        if (isWalletOrder && !isSandboxPaymentEnabled()) {
           throw createOrderError(
             "Wallet returns are available only in test mode",
             403,

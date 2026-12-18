@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import paymentConfig from "../../config/payment.js";
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 
 import {
   PAYMENT_METHOD,
@@ -37,14 +37,12 @@ const createError = (message, statusCode = 400) => {
 // Process Simulated Wallet Refund
 
 export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
-  // Validate Test Environment
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST
-  ) {
-    throw createError("Simulated wallet refunds are disabled", 403);
-  }
+// Validate Test Environment
+
+if (!isSandboxPaymentEnabled()) {
+  throw createError("Simulated wallet refunds are disabled", 403);
+}
 
   // Validate IDs
 

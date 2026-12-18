@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
 
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+
 export const simulateTestRefund = async ({
   paymentId,
   requestId,
   amount,
   currency,
 }) => {
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    process.env.PAYMENT_MODE !== "test"
-  ) {
+  if (!isSandboxPaymentEnabled() || process.env.PAYMENT_MODE !== "test") {
     throw new Error("Test refund simulation is unavailable");
   }
 

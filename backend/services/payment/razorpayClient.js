@@ -2,6 +2,8 @@ import Razorpay from "razorpay";
 
 import { createGatewayAdapter } from "./gatewayAdapter.js";
 
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+
 let gatewayClient = null;
 
 export const getRazorpayClient = () => {
@@ -11,15 +13,11 @@ export const getRazorpayClient = () => {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
   if (!keyId || !keySecret) {
-    throw new Error(
-      "Razorpay test credentials are not configured",
-    );
+    throw new Error("Razorpay test credentials are not configured");
   }
 
   if (!keyId.startsWith("rzp_test_")) {
-    throw new Error(
-      "Only Razorpay test credentials are supported",
-    );
+    throw new Error("Only Razorpay test credentials are supported");
   }
 
   const razorpay = new Razorpay({
@@ -30,10 +28,7 @@ export const getRazorpayClient = () => {
   // Validate Refund Environment
 
   const ensureTestRefundAllowed = () => {
-    if (
-      !["development", "test"].includes(process.env.NODE_ENV) ||
-      process.env.PAYMENT_MODE !== "test"
-    ) {
+    if (!isSandboxPaymentEnabled() || process.env.PAYMENT_MODE !== "test") {
       throw new Error("Test refund is unavailable");
     }
   };
@@ -41,13 +36,11 @@ export const getRazorpayClient = () => {
   gatewayClient = createGatewayAdapter({
     // Create Razorpay Order
 
-    createOrder: async (orderData) =>
-      await razorpay.orders.create(orderData),
+    createOrder: async (orderData) => await razorpay.orders.create(orderData),
 
     // Fetch Specific Payment
 
-    fetchPayment: async (paymentId) =>
-      await razorpay.payments.fetch(paymentId),
+    fetchPayment: async (paymentId) => await razorpay.payments.fetch(paymentId),
 
     // Fetch Payments Associated With Order
 
@@ -63,18 +56,14 @@ export const getRazorpayClient = () => {
 
     // Fetch Existing Gateway Orders
 
-    fetchOrders: async (options = {}) =>
-      await razorpay.orders.all(options),
+    fetchOrders: async (options = {}) => await razorpay.orders.all(options),
 
     // Create Sandbox Refund
 
     createRefund: async (paymentId, refundData) => {
       ensureTestRefundAllowed();
 
-      return await razorpay.payments.refund(
-        paymentId,
-        refundData,
-      );
+      return await razorpay.payments.refund(paymentId, refundData);
     },
 
     // Fetch Specific Refund
@@ -82,24 +71,15 @@ export const getRazorpayClient = () => {
     fetchRefund: async (paymentId, refundId) => {
       ensureTestRefundAllowed();
 
-      return await razorpay.payments.fetchRefund(
-        paymentId,
-        refundId,
-      );
+      return await razorpay.payments.fetchRefund(paymentId, refundId);
     },
 
     // Fetch Existing Payment Refunds
 
-    fetchPaymentRefunds: async (
-      paymentId,
-      options = {},
-    ) => {
+    fetchPaymentRefunds: async (paymentId, options = {}) => {
       ensureTestRefundAllowed();
 
-      return await razorpay.payments.fetchMultipleRefund(
-        paymentId,
-        options,
-      );
+      return await razorpay.payments.fetchMultipleRefund(paymentId, options);
     },
   });
 

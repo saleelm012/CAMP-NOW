@@ -9,11 +9,16 @@ import {
 
 import { formatWalletAmount } from "../../wallet/utils/walletUtils";
 
-import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isWalletPaymentEnabled,
+} from "../../../config/sandboxPayment.js";
 
 // Check Sandbox Payment Availability
 
 const TEST_PAYMENT_ENABLED = isSandboxPaymentEnabled();
+
+const WALLET_PAYMENT_ENABLED = isWalletPaymentEnabled();
 
 const PAYMENT_OPTIONS = [
   {
@@ -35,7 +40,7 @@ const PAYMENT_OPTIONS = [
     label: "CAMP NOU Wallet",
     description: "Pay using your simulated store credit.",
     icon: Wallet,
-    enabled: TEST_PAYMENT_ENABLED,
+    enabled: WALLET_PAYMENT_ENABLED,
   },
 ];
 

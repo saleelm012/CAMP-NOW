@@ -7,8 +7,12 @@ const allowedRoutes = [
   /^wishlist$/,
   /^wishlist\/[a-f0-9]{24}$/,
   /^checkout$/,
+  /^orders$/,
   /^orders\/my-orders$/,
   /^orders\/active-reservation$/,
+  /^orders\/[a-f0-9]{24}$/,
+  /^orders\/[a-f0-9]{24}\/cancel$/,
+  /^orders\/[a-f0-9]{24}\/return$/,
   /^addresses$/,
   /^addresses\/[a-f0-9]{24}$/,
   /^addresses\/[a-f0-9]{24}\/default$/,
@@ -39,11 +43,22 @@ export default async function handler(req, res) {
     });
   }
 
-  const method = req.method;
+    const method = req.method;
 
-    const isWalletRoute = /^wallet(?:\/transactions)?$/.test(path);
+  const isWalletRoute = /^wallet(?:\/transactions)?$/.test(path);
 
-  if (isWalletRoute && method !== "GET") {
+  const isOrderWriteRoute =
+    /^orders$/.test(path) ||
+    /^orders\/[a-f0-9]{24}\/(?:cancel|return)$/.test(path);
+
+  const isOrderReadRoute =
+    /^orders\/(?:my-orders|active-reservation|[a-f0-9]{24})$/.test(path);
+
+  if (
+    (isWalletRoute && method !== "GET") ||
+    (isOrderWriteRoute && method !== "POST") ||
+    (isOrderReadRoute && method !== "GET")
+  ) {
     return res.status(405).json({
       message: "Method not allowed",
     });

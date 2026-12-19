@@ -1,6 +1,9 @@
 import { RETURN_WINDOW_MS } from "../constants/returnConstants";
 
-import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isWalletPaymentEnabled,
+} from "../../../config/sandboxPayment.js";
 
 // Order Status Configuration
 
@@ -216,11 +219,10 @@ export const canCancelOrder = (order) => {
     order.paymentMethod === "RAZORPAY" &&
     order.paymentStatus === "paid" &&
     order.paymentProviderMode === "test";
-
-  // Allow Paid Wallet Orders in Sandbox Mode
+  // Allow Paid Wallet Orders in Sandbox or Demo Mode
 
   const isPaidWalletOrder =
-    isSandboxPaymentEnabled() &&
+    isWalletPaymentEnabled() &&
     order.paymentMethod === "WALLET" &&
     order.paymentStatus === "paid";
 

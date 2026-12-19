@@ -39,7 +39,10 @@ import { validateExistingReservation } from "./order/orderReservation.js";
 
 import { debitWallet } from "./wallet/walletDebitService.js";
 
-import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../config/sandboxPayment.js";
 
 const MAX_ORDER_ID_ATTEMPTS = 3;
 
@@ -54,7 +57,10 @@ export const createWalletOrder = async ({
 }) => {
   // Restrict Simulated Wallet Payments
 
-  if (!isSandboxPaymentEnabled()) {
+    if (
+    !isSandboxPaymentEnabled() &&
+    !isDemoWalletEnabled()
+  ) {
     throw createOrderError(
       "Wallet payments are currently available only in test mode",
       403,

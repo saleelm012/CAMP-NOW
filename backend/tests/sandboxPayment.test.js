@@ -25,3 +25,54 @@ test("Sandbox payment disabled in production", () => {
 
   assert.equal(isSandboxPaymentEnabled(), false);
 });
+
+test("Demo wallet disabled without explicit configuration", async () => {
+  const { isDemoWalletEnabled } = await import(
+    "../config/sandboxPayment.js"
+  );
+
+  const previousFlag = process.env.DEMO_WALLET_ENABLED;
+
+  try {
+    process.env.DEMO_WALLET_ENABLED = "false";
+
+    assert.equal(isDemoWalletEnabled(), false);
+  } finally {
+    if (previousFlag === undefined) {
+      delete process.env.DEMO_WALLET_ENABLED;
+    } else {
+      process.env.DEMO_WALLET_ENABLED = previousFlag;
+    }
+  }
+});
+
+test("Demo wallet requires an isolated database", async () => {
+  const { isDemoWalletEnabled } = await import(
+    "../config/sandboxPayment.js"
+  );
+
+  const previousEnv = { ...process.env };
+
+  try {
+    process.env.NODE_ENV = "production";
+    process.env.DEMO_MODE = "true";
+    process.env.DEMO_WALLET_ENABLED = "true";
+    process.env.DEMO_ACCESS_TOKEN = "a".repeat(32);
+
+    process.env.MONGO_URI =
+      "mongodb://localhost:27017/football_ecommerce_demo";
+
+    assert.equal(isDemoWalletEnabled(), true);
+
+    process.env.MONGO_URI =
+      "mongodb://localhost:27017/football_ecommerce";
+
+    assert.equal(isDemoWalletEnabled(), false);
+
+    process.env.DEMO_MODE = "false";
+
+    assert.equal(isDemoWalletEnabled(), false);
+  } finally {
+    process.env = previousEnv;
+  }
+});

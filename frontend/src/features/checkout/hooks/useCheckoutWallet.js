@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 
 import { getWalletBalance } from "../../wallet/services/walletService";
 
-import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
+import { isWalletPaymentEnabled } from "../../../config/sandboxPayment.js";
 
-const WALLET_PAYMENT_ENABLED = isSandboxPaymentEnabled();
+const WALLET_PAYMENT_ENABLED = isWalletPaymentEnabled();
 
 const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
   const [wallet, setWallet] = useState(null);

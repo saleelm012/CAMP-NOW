@@ -5,7 +5,10 @@ import { randomUUID } from "node:crypto";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -128,7 +131,11 @@ export const completeReturnRequest = async ({
 
         // Restrict Simulated Wallet Returns
 
-        if (isWalletOrder && !isSandboxPaymentEnabled()) {
+        if (
+          isWalletOrder &&
+          !isSandboxPaymentEnabled() &&
+          !isDemoWalletEnabled()
+        ) {
           throw createError(
             "Wallet returns are available only in test mode",
             403,

@@ -1,5 +1,5 @@
 const allowedRoutes = [
-  /^auth\/(login|logout|me)$/,
+  /^auth\/(login|logout|me|register|verify-otp|resend-otp)$/,
   /^customer-categories$/,
   /^customer-products(?:\/[a-f0-9]{24}(?:\/related)?)?$/,
   /^cart$/,
@@ -36,23 +36,20 @@ export default async function handler(req, res) {
   const method = req.method;
 
   if (process.env.VERCEL_ENV !== "preview") {
-  return res.status(403).json({
-    message: "Preview environment required",
-  });
-}
-
-if (method !== "GET") {
-  const expectedOrigin = `https://${process.env.VERCEL_URL}`;
-
-  if (
-    !process.env.VERCEL_URL ||
-    req.headers.origin !== expectedOrigin
-  ) {
     return res.status(403).json({
-      message: "Invalid request origin",
+      message: "Preview environment required",
     });
   }
-}
+
+  if (method !== "GET") {
+    const expectedOrigin = `https://${process.env.VERCEL_URL}`;
+
+    if (!process.env.VERCEL_URL || req.headers.origin !== expectedOrigin) {
+      return res.status(403).json({
+        message: "Invalid request origin",
+      });
+    }
+  }
 
   if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) {
     return res.status(405).json({

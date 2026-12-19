@@ -59,6 +59,12 @@ app.use(
   }),
 );
 
+// Public Health Check
+
+app.get("/", (req, res) => {
+  res.status(200).send("Football E-commerce Backend Running!");
+});
+
 // Razorpay Webhook Routes
 
 app.use("/api/webhooks/razorpay", razorpayWebhookRoutes);
@@ -87,13 +93,6 @@ app.use("/api/addresses", addressRoutes);
 // Admin Routes
 
 app.use("/api/admin", adminRoutes);
-
-// Health Check
-
-app.get("/", (req, res) => {
-  console.log("fourth route");
-  res.send("Football E-commerce Backend Running!");
-});
 
 // Category Management Routes
 

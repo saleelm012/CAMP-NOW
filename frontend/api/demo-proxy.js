@@ -1,7 +1,7 @@
 const allowedRoutes = [
   /^auth\/(login|logout|me|register|verify-otp|resend-otp)$/,
-  /^customer-categories$/,
-  /^customer-products(?:\/[a-f0-9]{24}(?:\/related)?)?$/,
+  /^categories$/,
+  /^products(?:\/[a-f0-9]{24}(?:\/related)?)?$/,
   /^cart$/,
   /^cart\/[a-f0-9]{24}$/,
   /^wishlist$/,

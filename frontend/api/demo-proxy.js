@@ -13,6 +13,7 @@ const allowedRoutes = [
   /^orders\/[a-f0-9]{24}$/,
   /^orders\/[a-f0-9]{24}\/cancel$/,
   /^orders\/[a-f0-9]{24}\/return$/,
+  /^orders\/recovery\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
   /^addresses$/,
   /^addresses\/[a-f0-9]{24}$/,
   /^addresses\/[a-f0-9]{24}\/default$/,
@@ -43,7 +44,7 @@ export default async function handler(req, res) {
     });
   }
 
-    const method = req.method;
+  const method = req.method;
 
   const isWalletRoute = /^wallet(?:\/transactions)?$/.test(path);
 
@@ -52,7 +53,10 @@ export default async function handler(req, res) {
     /^orders\/[a-f0-9]{24}\/(?:cancel|return)$/.test(path);
 
   const isOrderReadRoute =
-    /^orders\/(?:my-orders|active-reservation|[a-f0-9]{24})$/.test(path);
+    /^orders\/(?:my-orders|active-reservation|[a-f0-9]{24})$/.test(path) ||
+    /^orders\/recovery\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      path,
+    );
 
   if (
     (isWalletRoute && method !== "GET") ||

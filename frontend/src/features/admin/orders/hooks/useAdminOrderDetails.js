@@ -135,8 +135,9 @@ const useAdminOrderDetails = (orderId) => {
 
   const canProcessWalletRefund = Boolean(
     canProcessRefund &&
-    order?.paymentMethod === "RAZORPAY" &&
-    order?.paymentProviderMode === "test" &&
+    (order?.paymentMethod === "COD" ||
+      (order?.paymentMethod === "RAZORPAY" &&
+        order?.paymentProviderMode === "test")) &&
     preferredRefundMethod === REFUND_METHOD.WALLET &&
     order?.refundOptions?.walletRefundEnabled === true &&
     order?.refundOptions?.canProcessWalletRefund === true,
@@ -363,9 +364,9 @@ const useAdminOrderDetails = (orderId) => {
         }
       }
 
-      // Validate COD Refund
+      // Validate Manual COD Refund
 
-      if (isCOD) {
+      if (isCOD && refundMethod === REFUND_METHOD.ORIGINAL_PAYMENT) {
         if (refundConfirmed !== true) {
           throw new Error("Please confirm the simulated COD refund");
         }
@@ -374,7 +375,6 @@ const useAdminOrderDetails = (orderId) => {
           throw new Error("Please provide a refund confirmation note");
         }
       }
-
       // Execute Refund Action
 
       return executeOrderAction(() =>

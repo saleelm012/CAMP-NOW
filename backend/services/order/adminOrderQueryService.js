@@ -5,7 +5,10 @@ import Payment from "../../models/Payment.js";
 
 import refundConfig from "../../config/refund.js";
 
-import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -37,6 +40,7 @@ const getRefundPreference = (order) => {
 
 // Get Admin Refund Options
 
+
 const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
   const preferredMethod =
     order.refundPreference?.method ?? REFUND_METHOD.ORIGINAL_PAYMENT;
@@ -45,13 +49,20 @@ const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
 
   let canProcessWalletRefund = false;
 
-  const isWalletRefundEligible =
-    walletRefundEnabled &&
+  const isEligibleCOD =
+    order.paymentMethod === PAYMENT_METHOD.COD &&
+    (isSandboxPaymentEnabled() || isDemoWalletEnabled());
+
+  const isEligibleRazorpay =
+    order.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
     isSandboxPaymentEnabled() &&
     process.env.PAYMENT_MODE === "test" &&
-    order.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
+    paymentProviderMode === PAYMENT_PROVIDER_MODE.TEST;
+
+  const isWalletRefundEligible =
+    walletRefundEnabled &&
+    (isEligibleCOD || isEligibleRazorpay) &&
     order.paymentStatus === PAYMENT_STATUS.REFUND_PENDING &&
-    paymentProviderMode === PAYMENT_PROVIDER_MODE.TEST &&
     preferredMethod === REFUND_METHOD.WALLET &&
     (order.orderStatus === ORDER_STATUS.CANCELLED ||
       (order.orderStatus === ORDER_STATUS.RETURNED &&
@@ -74,9 +85,7 @@ const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
 
   return {
     preferredMethod,
-
     walletRefundEnabled,
-
     canProcessWalletRefund,
   };
 };

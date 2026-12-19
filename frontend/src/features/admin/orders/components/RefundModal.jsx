@@ -51,10 +51,12 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
   // Backend-Driven Wallet Refund Eligibility
 
   const canRefundToWallet =
-    isTest &&
+    (isCOD || isTest) &&
     isWalletRefund &&
     order.refundOptions?.walletRefundEnabled === true &&
     order.refundOptions?.canProcessWalletRefund === true;
+
+  const isManualCODRefund = isCOD && !isWalletRefund;
 
   const requiresConfirmation = isCOD || isWalletRefund;
 
@@ -77,10 +79,10 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
     !isValidRefundMethod ||
     (isWalletRefund && !canRefundToWallet)
       ? "Refund Unavailable"
-      : isCOD
-        ? "Record Test Refund"
-        : isWalletRefund
-          ? "Refund to Wallet"
+      : isWalletRefund
+        ? "Refund to Wallet"
+        : isCOD
+          ? "Record Test Refund"
           : "Simulate Test Refund";
 
   // Handle Refund Submission
@@ -138,7 +140,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
     if (requiresConfirmation && !refundConfirmed) {
       setError(
-        isCOD
+        isManualCODRefund
           ? "Please confirm the simulated COD refund"
           : "Please confirm the simulated wallet refund",
       );
@@ -148,7 +150,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
     // Validate COD Refund Note
 
-    if (isCOD && !normalizedNote) {
+    if (isManualCODRefund && !normalizedNote) {
       setError("Please provide a refund confirmation note");
       return;
     }
@@ -243,7 +245,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
             {/* Customer Refund Preference */}
 
-            {isTest && (
+            {isSupported && (
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
@@ -328,13 +330,13 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
 
                 <div>
                   <p className="text-sm font-semibold text-white">
-                    {isCOD
+                    {isManualCODRefund
                       ? "Simulated COD Refund Confirmed"
                       : "Confirm Simulated Wallet Refund"}
                   </p>
 
                   <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-                    {isCOD
+                    {isManualCODRefund
                       ? "Confirm the simulated COD refund for this test order. No money is transferred."
                       : "Confirm that the refund amount should be credited to the customer's simulated wallet. No real money is transferred."}
                   </p>
@@ -349,9 +351,9 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                 htmlFor="refund-note"
                 className="text-xs font-semibold uppercase tracking-wider text-neutral-400"
               >
-                {isCOD ? "Refund Confirmation Note" : "Refund Note (Optional)"}
+                {isManualCODRefund ? "Refund Confirmation Note" : "Refund Note (Optional)"}
 
-                {isCOD && <span className="ml-1 text-red-400">*</span>}
+                {isManualCODRefund && <span className="ml-1 text-red-400">*</span>}
               </label>
 
               <textarea
@@ -366,7 +368,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                 }}
                 rows={4}
                 placeholder={
-                  isCOD
+                  isManualCODRefund
                     ? "Enter simulated refund confirmation details..."
                     : "Enter an optional refund note..."
                 }
@@ -388,7 +390,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                   ? "Legacy mock refunds are no longer supported."
                   : !isSupported
                     ? "Payment provider is unavailable. Refresh the order before retrying."
-                    : isCOD
+                    : isManualCODRefund
                       ? "This records a simulated COD refund only. No money is transferred."
                       : isWalletRefund
                         ? canRefundToWallet
@@ -436,7 +438,7 @@ const RefundModal = ({ order, actionLoading, onClose, onConfirm }) => {
                 !isValidRefundMethod ||
                 (isWalletRefund && !canRefundToWallet) ||
                 (requiresConfirmation && !refundConfirmed) ||
-                (isCOD && !note.trim())
+                (isManualCODRefund && !note.trim())
               }
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8B1D2C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#8B1D2C]/25 transition hover:bg-[#A32335] disabled:cursor-not-allowed disabled:opacity-50"
             >

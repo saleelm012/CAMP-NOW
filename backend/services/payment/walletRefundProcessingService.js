@@ -4,7 +4,10 @@ import { randomUUID } from "node:crypto";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   PAYMENT_METHOD,
@@ -37,12 +40,11 @@ const createError = (message, statusCode = 400) => {
 // Process Simulated Wallet Refund
 
 export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
+  // Validate Test Environment
 
-// Validate Test Environment
-
-if (!isSandboxPaymentEnabled()) {
-  throw createError("Simulated wallet refunds are disabled", 403);
-}
+  if (!isSandboxPaymentEnabled() && !isDemoWalletEnabled()) {
+    throw createError("Simulated wallet refunds are disabled", 403);
+  }
 
   // Validate IDs
 
@@ -92,8 +94,19 @@ if (!isSandboxPaymentEnabled()) {
 
         // Validate Payment Method
 
-        if (order.paymentMethod !== PAYMENT_METHOD.RAZORPAY) {
+        const isCOD = order.paymentMethod === PAYMENT_METHOD.COD;
+
+        const isRazorpay = order.paymentMethod === PAYMENT_METHOD.RAZORPAY;
+
+        if (!isCOD && !isRazorpay) {
           throw createError("Unsupported wallet refund payment method", 409);
+        }
+
+        if (isRazorpay && !isSandboxPaymentEnabled()) {
+          throw createError(
+            "Razorpay wallet refunds require sandbox testing",
+            403,
+          );
         }
 
         // Validate Customer Wallet Refund Consent
@@ -108,7 +121,7 @@ if (!isSandboxPaymentEnabled()) {
         const payments = await Payment.find({
           order: order._id,
           user: order.user,
-          method: PAYMENT_METHOD.RAZORPAY,
+          method: order.paymentMethod,
           status: PAYMENT_STATUS.REFUND_PENDING,
         })
           .limit(2)
@@ -125,16 +138,40 @@ if (!isSandboxPaymentEnabled()) {
 
         // Validate Payment Eligibility
 
+        const paidAt = payment.paidAt
+          ? new Date(payment.paidAt).getTime()
+          : NaN;
+
         if (
-          payment.providerMode !== PAYMENT_PROVIDER_MODE.TEST ||
-          !payment.paidAt ||
-          !payment.razorpayPaymentId ||
+          !Number.isFinite(paidAt) ||
+          paidAt > Date.now() ||
           payment.refund?.status !== REFUND_STATUS.PENDING
         ) {
           throw createError(
             "Payment is not eligible for simulated wallet refund",
             409,
           );
+        }
+
+        // Validate Razorpay Payment Integrity
+
+        if (
+          isRazorpay &&
+          (payment.providerMode !== PAYMENT_PROVIDER_MODE.TEST ||
+            !payment.razorpayPaymentId)
+        ) {
+          throw createError("Invalid Razorpay test payment", 409);
+        }
+
+        // Validate COD Payment Integrity
+
+        if (
+          isCOD &&
+          (payment.attemptNumber !== 1 ||
+            payment.razorpayOrderId ||
+            payment.razorpayPaymentId)
+        ) {
+          throw createError("Invalid COD payment information", 409);
         }
 
         // Validate Existing Refund Method

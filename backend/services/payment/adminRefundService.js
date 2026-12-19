@@ -5,7 +5,10 @@ import Payment from "../../models/Payment.js";
 
 import refundConfig from "../../config/refund.js";
 
-import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -107,38 +110,53 @@ export const processOrderRefund = async ({
     refundMethod,
   });
 
-  // Handle Simulated Wallet Refund
+// Handle Simulated Wallet Refund
 
-  if (refundMethod === REFUND_METHOD.WALLET) {
-    // Restrict Wallet Refund to Sandbox
+if (refundMethod === REFUND_METHOD.WALLET) {
+  // Validate Payment Method
 
-    if (!isSandboxPaymentEnabled()) {
-      throw createError(
-        "Wallet refunds are restricted to sandbox testing",
-        403,
-      );
-    }
+  const isCOD =
+    existingOrder.paymentMethod === PAYMENT_METHOD.COD;
 
-    // Validate Payment Method
+  const isRazorpay =
+    existingOrder.paymentMethod === PAYMENT_METHOD.RAZORPAY;
 
-    if (existingOrder.paymentMethod !== PAYMENT_METHOD.RAZORPAY) {
-      throw createError("Unsupported wallet refund payment method", 409);
-    }
-
-    // Validate Wallet Refund Confirmation
-
-    if (refundConfirmed !== true) {
-      throw createError("Simulated wallet refund must be confirmed");
-    }
-
-    // Process Wallet Refund
-
-    return await processWalletRefund({
-      orderId,
-      adminId,
-      note: normalizedNote,
-    });
+  if (!isCOD && !isRazorpay) {
+    throw createError(
+      "Unsupported wallet refund payment method",
+      409,
+    );
   }
+
+  // Validate Environment
+
+  const isAllowed = isCOD
+    ? isSandboxPaymentEnabled() || isDemoWalletEnabled()
+    : isSandboxPaymentEnabled();
+
+  if (!isAllowed) {
+    throw createError(
+      "Wallet refunds are restricted to sandbox testing",
+      403,
+    );
+  }
+
+  // Validate Wallet Refund Confirmation
+
+  if (refundConfirmed !== true) {
+    throw createError(
+      "Simulated wallet refund must be confirmed",
+    );
+  }
+
+  // Process Wallet Refund
+
+  return await processWalletRefund({
+    orderId,
+    adminId,
+    note: normalizedNote,
+  });
+}
 
   // Handle Razorpay Test Refund
 

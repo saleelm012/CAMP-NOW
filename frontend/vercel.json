@@ -2,14 +2,10 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://camp-nou-backend.onrender.com/api/:path*"
+      "destination": "/api/demo-proxy?path=:path*"
     },
     {
-      "source": "/uploads/:path*",
-      "destination": "https://camp-nou-backend.onrender.com/uploads/:path*"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!api/|uploads/).*)",
       "destination": "/index.html"
     }
   ]

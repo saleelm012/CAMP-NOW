@@ -1,23 +1,113 @@
-export default async function handler(req, res) {
-  const backendURL = process.env.DEMO_BACKEND_URL;
+const allowedRoutes = [
+  /^auth\/(login|logout|me)$/,
+  /^customer-categories$/,
+  /^customer-products(?:\/[a-f0-9]{24}(?:\/related)?)?$/,
+  /^cart$/,
+  /^cart\/[a-f0-9]{24}$/,
+  /^wishlist$/,
+  /^wishlist\/[a-f0-9]{24}$/,
+  /^checkout$/,
+  /^orders\/my-orders$/,
+];
 
-  if (!backendURL) {
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
+  const backendURL = process.env.DEMO_BACKEND_URL;
+  const accessToken = process.env.DEMO_ACCESS_TOKEN;
+
+  if (!backendURL || !accessToken) {
     return res.status(503).json({
-      success: false,
-      message: "Demo backend configuration missing",
+      message: "Demo configuration missing",
+    });
+  }
+
+  const { path, ...query } = req.query;
+
+  if (
+    typeof path !== "string" ||
+    !allowedRoutes.some((pattern) => pattern.test(path))
+  ) {
+    return res.status(404).json({
+      message: "Route unavailable in demo",
+    });
+  }
+
+  const method = req.method;
+
+  if (process.env.VERCEL_ENV !== "preview") {
+  return res.status(403).json({
+    message: "Preview environment required",
+  });
+}
+
+if (method !== "GET") {
+  const expectedOrigin = `https://${process.env.VERCEL_URL}`;
+
+  if (
+    !process.env.VERCEL_URL ||
+    req.headers.origin !== expectedOrigin
+  ) {
+    return res.status(403).json({
+      message: "Invalid request origin",
+    });
+  }
+}
+
+  if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) {
+    return res.status(405).json({
+      message: "Method not allowed",
     });
   }
 
   try {
-    const response = await fetch(backendURL);
+    const url = new URL(`/api/${path}`, backendURL);
 
-    return res.status(response.ok ? 200 : 503).json({
-      success: response.ok,
-      message: await response.text(),
-    });
+    for (const [key, value] of Object.entries(query)) {
+      for (const item of [].concat(value)) {
+        url.searchParams.append(key, item);
+      }
+    }
+
+    const headers = {
+      "x-demo-access-token": accessToken,
+      "content-type": "application/json",
+    };
+
+    if (req.headers.cookie) {
+      headers.cookie = req.headers.cookie;
+    }
+
+    const options = {
+      method,
+      headers,
+      redirect: "error",
+    };
+
+    if (["POST", "PATCH", "DELETE"].includes(method)) {
+      if (req.body !== undefined) {
+        options.body =
+          typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+      }
+    }
+
+    const response = await fetch(url, options);
+
+    const cookies = response.headers.getSetCookie();
+
+    if (cookies.length) {
+      res.setHeader("Set-Cookie", cookies);
+    }
+
+    const contentType = response.headers.get("content-type");
+
+    if (contentType) {
+      res.setHeader("Content-Type", contentType);
+    }
+
+    return res.status(response.status).send(await response.text());
   } catch {
-    return res.status(503).json({
-      success: false,
+    return res.status(502).json({
       message: "Demo backend unavailable",
     });
   }

@@ -43,6 +43,7 @@ import {
 
 process.env.NODE_ENV = "test";
 process.env.PAYMENT_MODE = "test";
+process.env.WALLET_REFUND_ENABLED = "true";
 
 const { processWalletRefund } = await import(
   "../services/payment/walletRefundProcessingService.js"
@@ -243,13 +244,14 @@ const createRefundTestData = async ({
 
 // Process Simulated Wallet Refund
 
-const executeWalletRefund = (data) => {
+const executeWalletRefund = (data, options = {}) => {
   return processWalletRefund({
     orderId: data.order._id,
 
     adminId: data.adminId,
 
     note: "Integration test wallet refund",
+    ...options,
   });
 };
 
@@ -644,93 +646,35 @@ test("Should reject refund amount mismatches without crediting the wallet", asyn
   await assertRefundUnchanged(data);
 });
 
-// Test 7: Concurrent Refund Method Consent Enforcement
+// Test 7: Concurrent Refund Methods Must Not Double Refund
 
-test("Should allow only the customer selected refund method during concurrent requests", async () => {
-  const data = await createRefundTestData({
-    refundMethod: REFUND_METHOD.WALLET,
-  });
-
-  const [walletResult, originalResult] =
-    await Promise.allSettled([
-      executeWalletRefund(data),
-
-      executeOriginalRefund(data),
-    ]);
-
-  // Wallet Refund Must Succeed
-
-  assert.equal(
-    walletResult.status,
-    "fulfilled",
-  );
-
-  assert.equal(
-    walletResult.value.refundMethod,
-    REFUND_METHOD.WALLET,
-  );
-
-  // Original Payment Refund Must Fail
-
-  assert.equal(
-    originalResult.status,
-    "rejected",
-  );
-
-  assert.equal(
-    originalResult.reason.statusCode,
-    409,
-  );
-
-  assert.ok(
-    [
-      "Refund method does not match the customer's preference",
-      "No eligible pending test refund",
-    ].includes(originalResult.reason.message),
-  );
-
-  const order = await Order.findById(
-    data.order._id,
-  ).lean();
-
-  const payment = await Payment.findById(
-    data.payment._id,
-  ).lean();
-
-  assert.equal(
-    order.paymentStatus,
-    PAYMENT_STATUS.REFUNDED,
-  );
-
-  assert.equal(
-    payment.status,
-    PAYMENT_STATUS.REFUNDED,
-  );
-
-  assert.equal(
-    payment.refund.requestState,
-    REFUND_REQUEST_STATE.COMPLETED,
-  );
-
-  assert.equal(
-    payment.refund.method,
-    REFUND_METHOD.WALLET,
-  );
-
-  const wallet = await Wallet.findOne({
-    user: data.userId,
-  }).lean();
-
-  assert.ok(wallet);
-
-  assert.equal(wallet.balance, data.amount);
-
-  assert.equal(
-    await WalletTransaction.countDocuments({
-      order: data.order._id,
-    }),
-    1,
-  );
+test("Should complete exactly one refund during competing method requests", async () => {
+  const data = await createRefundTestData({ refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT });
+  const results = await Promise.allSettled([
+    executeWalletRefund(data, { customerConsentConfirmed: true }),
+    executeOriginalRefund(data),
+  ]);
+  const successes = results.filter(result => result.status === "fulfilled");
+  const failures = results.filter(result => result.status === "rejected");
+  assert.equal(successes.length, 1);
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].reason.statusCode, 409);
+  const method = successes[0].value.refundMethod;
+  assert.ok([REFUND_METHOD.WALLET, REFUND_METHOD.ORIGINAL_PAYMENT].includes(method));
+  if (method === REFUND_METHOD.ORIGINAL_PAYMENT) {
+    await assertOriginalRefundCompleted(data);
+  } else {
+    const order = await Order.findById(data.order._id).lean();
+    const payment = await Payment.findById(data.payment._id).lean();
+    assert.equal(order.paymentStatus, PAYMENT_STATUS.REFUNDED);
+    assert.equal(payment.status, PAYMENT_STATUS.REFUNDED);
+    assert.equal(payment.refund.status, REFUND_STATUS.PROCESSED);
+    assert.equal(payment.refund.method, REFUND_METHOD.WALLET);
+    assert.equal(payment.refund.requestState, REFUND_REQUEST_STATE.COMPLETED);
+    const wallet = await Wallet.findOne({ user: data.userId }).lean();
+    assert.equal(wallet.balance, data.amount);
+    assert.equal(await WalletTransaction.countDocuments({ order: data.order._id }), 1);
+  }
 });
 
 // Test 8: Complete Refund Transaction Rollback
@@ -846,7 +790,7 @@ test("Should reject wallet refund without customer consent", async () => {
       statusCode: 409,
 
       message:
-        "Refund method does not match the customer's preference",
+        "Customer consent and reference are required",
     },
   );
 
@@ -855,7 +799,7 @@ test("Should reject wallet refund without customer consent", async () => {
 
 // Test 10: Wallet Refund Against Original Payment Preference
 
-test("Should reject wallet refund when customer selected original payment", async () => {
+test("Should reject wallet refund with original preference and no new consent", async () => {
   const data = await createRefundTestData({
     refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT,
   });
@@ -866,31 +810,19 @@ test("Should reject wallet refund when customer selected original payment", asyn
       statusCode: 409,
 
       message:
-        "Refund method does not match the customer's preference",
+        "Customer consent and reference are required",
     },
   );
 
   await assertRefundUnchanged(data);
 });
 
-// Test 11: Original Refund Against Wallet Preference
+// Test 11: Admin Original Refund Selection in Simulated Environment
 
-test("Should reject original payment refund when customer selected wallet", async () => {
-  const data = await createRefundTestData({
-    refundMethod: REFUND_METHOD.WALLET,
-  });
-
-  await assert.rejects(
-    () => executeOriginalRefund(data),
-    {
-      statusCode: 409,
-
-      message:
-        "Refund method does not match the customer's preference",
-    },
-  );
-
-  await assertRefundUnchanged(data);
+test("Should allow simulated original refund with a stored wallet preference", async () => {
+  const data = await createRefundTestData({ refundMethod: REFUND_METHOD.WALLET });
+  await executeOriginalRefund(data);
+  await assertOriginalRefundCompleted(data);
 });
 
 // Test 12: Successful Original Payment Refund
@@ -970,7 +902,7 @@ test("Should reject wallet refund without consent selection date", async () => {
       statusCode: 409,
 
       message:
-        "Valid customer consent is required for wallet refund",
+        "Customer consent and reference are required",
     },
   );
 
@@ -994,9 +926,33 @@ test("Should reject wallet refund with a future consent selection date", async (
       statusCode: 409,
 
       message:
-        "Valid customer consent is required for wallet refund",
+        "Customer consent and reference are required",
     },
   );
 
+  await assertRefundUnchanged(data);
+});
+
+// Additional Admin Consent Tests
+
+test("Should record admin-confirmed customer consent for simulated wallet refund", async () => {
+  const data = await createRefundTestData({ refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT });
+  const note = "Test customer consent reference";
+  const result = await executeWalletRefund(data, { customerConsentConfirmed: true, note });
+  assert.equal(result.refundMethod, REFUND_METHOD.WALLET);
+  const payment = await Payment.findById(data.payment._id).lean();
+  assert.equal(payment.refund.customerConsent.confirmed, true);
+  assert.equal(String(payment.refund.customerConsent.recordedBy), String(data.adminId));
+  assert.ok(payment.refund.customerConsent.recordedAt instanceof Date);
+  assert.equal(payment.refund.customerConsent.reference, note);
+  const wallet = await Wallet.findOne({ user: data.userId }).lean();
+  assert.equal(wallet.balance, data.amount);
+  assert.equal(await WalletTransaction.countDocuments({ order: data.order._id }), 1);
+});
+
+test("Should reject admin consent without a reference", async () => {
+  const data = await createRefundTestData({ refundMethod: REFUND_METHOD.ORIGINAL_PAYMENT });
+  await assert.rejects(() => executeWalletRefund(data, { customerConsentConfirmed: true, note: "   " }),
+    { statusCode: 409, message: "Customer consent and reference are required" });
   await assertRefundUnchanged(data);
 });

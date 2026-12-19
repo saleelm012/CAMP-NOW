@@ -138,7 +138,6 @@ const useAdminOrderDetails = (orderId) => {
     (order?.paymentMethod === "COD" ||
       (order?.paymentMethod === "RAZORPAY" &&
         order?.paymentProviderMode === "test")) &&
-    preferredRefundMethod === REFUND_METHOD.WALLET &&
     order?.refundOptions?.walletRefundEnabled === true &&
     order?.refundOptions?.canProcessWalletRefund === true,
   );
@@ -297,7 +296,8 @@ const useAdminOrderDetails = (orderId) => {
   const processRefund = useCallback(
     async ({
       refundConfirmed = false,
-      refundMethod = preferredRefundMethod,
+      refundMethod = REFUND_METHOD.ORIGINAL_PAYMENT,
+      customerConsentConfirmed = false,
       note = "",
     } = {}) => {
       // Validate Refund Eligibility
@@ -310,20 +310,6 @@ const useAdminOrderDetails = (orderId) => {
 
       if (!Object.values(REFUND_METHOD).includes(refundMethod)) {
         throw new Error("Invalid refund method");
-      }
-
-      // Validate Stored Customer Preference
-
-      if (!Object.values(REFUND_METHOD).includes(preferredRefundMethod)) {
-        throw new Error("Invalid stored customer refund preference");
-      }
-
-      // Prevent Refund Preference Modification
-
-      if (refundMethod !== preferredRefundMethod) {
-        throw new Error(
-          "Refund method does not match the customer's preference",
-        );
       }
 
       // Validate Payment Provider
@@ -359,6 +345,22 @@ const useAdminOrderDetails = (orderId) => {
           );
         }
 
+        const selectedTime = new Date(
+          order.refundPreference?.selectedAt ?? "",
+        ).getTime();
+
+        const hasStoredConsent =
+          order.refundPreference?.method === REFUND_METHOD.WALLET &&
+          Number.isFinite(selectedTime) &&
+          selectedTime <= Date.now();
+
+        if (
+          !hasStoredConsent &&
+          (customerConsentConfirmed !== true || !normalizedNote)
+        ) {
+          throw new Error("Customer consent and reference are required");
+        }
+
         if (refundConfirmed !== true) {
           throw new Error("Please confirm the simulated wallet refund");
         }
@@ -381,6 +383,7 @@ const useAdminOrderDetails = (orderId) => {
         processOrderRefund(orderId, {
           refundConfirmed,
           refundMethod,
+          customerConsentConfirmed,
           note: normalizedNote,
         }),
       );
@@ -389,7 +392,6 @@ const useAdminOrderDetails = (orderId) => {
       orderId,
       order,
       canProcessRefund,
-      preferredRefundMethod,
       canProcessWalletRefund,
       executeOrderAction,
     ],

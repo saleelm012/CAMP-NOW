@@ -450,46 +450,27 @@ test("Should reject legacy mock payment refunds", async (t) => {
   assert.equal(sessionMock.mock.callCount(), 0);
 });
 
-// Test 11: Wallet Refund Customer Preference Validation
+// Test 11: Consent rejection from the transactional service is propagated
 
-test(
-  "Should reject wallet refunds when the customer selected original payment",
-  async (t) => {
-    // Enable Wallet Refund for This Test Only
-
-    configureWalletRefund(t, true);
-
-    const ids = createTestIds();
-
-    const findOrderMock = mockExistingOrder(t, {
-      ...ids,
-
-      refundPreference: {
-        method: REFUND_METHOD.ORIGINAL_PAYMENT,
-        selectedAt: new Date(),
-      },
-    });
-
-    const databaseMocks = preventDatabaseOperations(t);
-
-    await assert.rejects(
-      () =>
-        processOrderRefund({
-          orderId: ids.orderId,
-          adminId: ids.adminId,
-          refundConfirmed: true,
-          refundMethod: REFUND_METHOD.WALLET,
-          note: "Customer preference validation test",
-        }),
-      {
-        statusCode: 409,
-        message:
-          "Refund method does not match the customer's preference",
-      },
-    );
-
-    assert.equal(findOrderMock.mock.callCount(), 1);
-
-    assertNoDatabaseOperations(databaseMocks);
-  },
-);
+test("Should propagate wallet consent rejection from the transaction", async (t) => {
+  configureWalletRefund(t, true);
+  const ids = createTestIds();
+  const order = { _id: ids.orderId, user: ids.userId,
+    paymentMethod: PAYMENT_METHOD.RAZORPAY,
+    paymentStatus: PAYMENT_STATUS.REFUND_PENDING,
+    refundPreference: { method: REFUND_METHOD.ORIGINAL_PAYMENT, selectedAt: new Date() } };
+  const orderMock = t.mock.method(Order, "findById", () => ({
+    select: () => ({ lean: async () => order }),
+    session: async () => order,
+  }));
+  const session = { withTransaction: async (callback) => callback(), endSession: async () => {} };
+  const sessionMock = t.mock.method(mongoose, "startSession", async () => session);
+  const paymentMock = t.mock.method(Payment, "find", () => { throw new Error("Payment query should not execute"); });
+  await assert.rejects(() => processOrderRefund({
+    orderId: ids.orderId, adminId: ids.adminId, refundConfirmed: true,
+    refundMethod: REFUND_METHOD.WALLET, note: "Consent not confirmed",
+  }), { statusCode: 409, message: "Customer consent and reference are required" });
+  assert.equal(orderMock.mock.callCount(), 2);
+  assert.equal(sessionMock.mock.callCount(), 1);
+  assert.equal(paymentMock.mock.callCount(), 0);
+});

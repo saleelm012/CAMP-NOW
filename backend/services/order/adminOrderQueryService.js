@@ -21,8 +21,6 @@ import { REFUND_METHOD } from "../../constants/refundConstants.js";
 
 import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
-import { validateRefundConsent } from "../../validators/refundConsentValidator.js";
-
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const createError = (message, statusCode) =>
@@ -47,8 +45,6 @@ const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
 
   const walletRefundEnabled = refundConfig.walletRefundEnabled === true;
 
-  let canProcessWalletRefund = false;
-
   const isEligibleCOD =
     order.paymentMethod === PAYMENT_METHOD.COD &&
     (isSandboxPaymentEnabled() || isDemoWalletEnabled());
@@ -63,30 +59,15 @@ const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
     walletRefundEnabled &&
     (isEligibleCOD || isEligibleRazorpay) &&
     order.paymentStatus === PAYMENT_STATUS.REFUND_PENDING &&
-    preferredMethod === REFUND_METHOD.WALLET &&
     (order.orderStatus === ORDER_STATUS.CANCELLED ||
       (order.orderStatus === ORDER_STATUS.RETURNED &&
         order.returnRequest?.status === RETURN_STATUS.COMPLETED));
 
-  if (isWalletRefundEligible) {
-    try {
-      validateRefundConsent({
-        order,
-        refundMethod: REFUND_METHOD.WALLET,
-      });
-
-      canProcessWalletRefund = true;
-    } catch (error) {
-      if (error.statusCode !== 409) {
-        throw error;
-      }
-    }
-  }
-
   return {
     preferredMethod,
     walletRefundEnabled,
-    canProcessWalletRefund,
+    canProcessWalletRefund: isWalletRefundEligible,
+    requiresCustomerConsent: true,
   };
 };
 

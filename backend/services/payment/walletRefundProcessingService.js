@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
+import refundConfig from "../../config/refund.js";
 
 import {
   isSandboxPaymentEnabled,
@@ -39,7 +40,15 @@ const createError = (message, statusCode = 400) => {
 
 // Process Simulated Wallet Refund
 
-export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
+export const processWalletRefund = async ({
+  orderId,
+  adminId,
+  customerConsentConfirmed = false,
+  note = "",
+}) => {
+  if (!refundConfig.walletRefundEnabled) {
+    throw createError("Wallet refund integration is not enabled", 409);
+  }
   // Validate Test Environment
 
   if (!isSandboxPaymentEnabled() && !isDemoWalletEnabled()) {
@@ -111,10 +120,25 @@ export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
 
         // Validate Customer Wallet Refund Consent
 
-        validateRefundConsent({
-          order,
-          refundMethod: REFUND_METHOD.WALLET,
-        });
+        // Preserve existing customer consent, or record actual consent
+        // obtained by the admin for this simulated refund.
+        let hasStoredConsent = false;
+        try {
+          validateRefundConsent({
+            order,
+            refundMethod: REFUND_METHOD.WALLET,
+          });
+          hasStoredConsent = true;
+        } catch (error) {
+          if (error.statusCode !== 409) throw error;
+        }
+
+        if (
+          !hasStoredConsent &&
+          (customerConsentConfirmed !== true || !normalizedNote)
+        ) {
+          throw createError("Customer consent and reference are required", 409);
+        }
 
         // Find Associated Payment
 
@@ -207,6 +231,16 @@ export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
         payment.refund.initiatedBy = adminId;
 
         payment.refund.initiatedAt = new Date();
+
+        // Record consent in the same transaction as the simulated credit.
+        payment.refund.customerConsent = {
+          confirmed: true,
+          recordedBy: adminId,
+          recordedAt: new Date(),
+          reference: hasStoredConsent
+            ? "Existing customer wallet preference"
+            : normalizedNote,
+        };
 
         // Credit Customer Wallet
 

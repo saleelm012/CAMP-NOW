@@ -19,6 +19,9 @@ const allowedRoutes = [
   /^addresses\/[a-f0-9]{24}\/default$/,
   /^wallet$/,
   /^wallet\/transactions$/,
+  /^admin\/(?:login|logout|me)$/,
+  /^admin\/orders(?:\/[a-f0-9]{24})?$/,
+  /^admin\/orders\/[a-f0-9]{24}\/(?:status|refund|return\/review|return\/complete)$/,
 ];
 
 export default async function handler(req, res) {
@@ -45,6 +48,28 @@ export default async function handler(req, res) {
   }
 
   const method = req.method;
+
+  const isAdminAuthWriteRoute =
+  /^admin\/(?:login|logout)$/.test(path);
+
+const isAdminReadRoute =
+  /^admin\/me$/.test(path) ||
+  /^admin\/orders(?:\/[a-f0-9]{24})?$/.test(path);
+
+const isAdminOrderWriteRoute =
+  /^admin\/orders\/[a-f0-9]{24}\/(?:status|refund|return\/review|return\/complete)$/.test(
+    path,
+  );
+
+if (
+  (isAdminAuthWriteRoute && method !== "POST") ||
+  (isAdminReadRoute && method !== "GET") ||
+  (isAdminOrderWriteRoute && method !== "PATCH")
+) {
+  return res.status(405).json({
+    message: "Method not allowed",
+  });
+}
 
   const isWalletRoute = /^wallet(?:\/transactions)?$/.test(path);
 

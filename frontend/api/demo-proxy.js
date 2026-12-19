@@ -12,6 +12,8 @@ const allowedRoutes = [
   /^addresses$/,
   /^addresses\/[a-f0-9]{24}$/,
   /^addresses\/[a-f0-9]{24}\/default$/,
+  /^wallet$/,
+  /^wallet\/transactions$/,
 ];
 
 export default async function handler(req, res) {
@@ -38,6 +40,14 @@ export default async function handler(req, res) {
   }
 
   const method = req.method;
+
+    const isWalletRoute = /^wallet(?:\/transactions)?$/.test(path);
+
+  if (isWalletRoute && method !== "GET") {
+    return res.status(405).json({
+      message: "Method not allowed",
+    });
+  }
 
   if (process.env.VERCEL_ENV !== "preview") {
     return res.status(403).json({

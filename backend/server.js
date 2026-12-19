@@ -19,18 +19,32 @@ import orderRoutes from "./routes/orderRoutes.js";
 import walletRoutes from "./routes/walletRoutes.js";
 
 // Admin Order Routes
+
 import adminOrderRoutes from "./routes/adminOrderRoutes.js";
 
+// Razorpay Webhook Routes
+
 import razorpayWebhookRoutes from "./routes/razorpayWebhookRoutes.js";
+
+// Background Jobs
 
 import { startWebhookRetryJob } from "./jobs/webhookRetryJob.js";
 
 import { startTestPaymentReconciliationJob } from "./jobs/testPaymentReconciliationJob.js";
 
+// Demo Security Middleware
+
+import {
+  validateDemoConfig,
+  protectDemoAccess,
+} from "./middlewares/demoAccessMiddleware.js";
+
 import path from "node:path";
 import multer from "multer";
 
 const app = express();
+
+// Allowed Origins
 
 const allowedOrigins = [
   "http://localhost:5173",
@@ -45,52 +59,87 @@ app.use(
   }),
 );
 
+// Razorpay Webhook Routes
+
 app.use("/api/webhooks/razorpay", razorpayWebhookRoutes);
+
+// Protect Demo API Access
+
+app.use(protectDemoAccess);
+
+// Global Middlewares
 
 app.use(express.json());
 app.use(cookieParser());
 
+// Static Uploads
+
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
+// Authentication Routes
+
 app.use("/api/auth", authRoutes);
+
+// Address Routes
+
 app.use("/api/addresses", addressRoutes);
 
+// Admin Routes
+
 app.use("/api/admin", adminRoutes);
+
+// Health Check
 
 app.get("/", (req, res) => {
   console.log("fourth route");
   res.send("Football E-commerce Backend Running!");
 });
 
+// Category Management Routes
+
 app.use("/api/admin/categories", categoryRoutes);
 
 // Product Management Routes
+
 app.use("/api/admin/products", productRoutes);
 
 // Offer Management Routes
+
 app.use("/api/admin/offers", offerRoutes);
 
 // Admin Order Management Routes
+
 app.use("/api/admin/orders", adminOrderRoutes);
 
 // Customer Category Routes
+
 app.use("/api/categories", customerCategoryRoutes);
 
 // Customer Product Routes
+
 app.use("/api/products", customerProductRoutes);
 
 // Wishlist Management Routes
+
 app.use("/api/wishlist", wishlistRoutes);
 
 // Cart Management Routes
+
 app.use("/api/cart", cartRoutes);
 
+// Checkout Routes
+
 app.use("/api/checkout", checkoutRoutes);
+
+// Order Management Routes
 
 app.use("/api/orders", orderRoutes);
 
 // Wallet Management Routes
+
 app.use("/api/wallet", walletRoutes);
+
+// Global Error Handler
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
@@ -127,6 +176,10 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
+    // Validate Demo Configuration
+
+    validateDemoConfig();
+
     // Connect Database
 
     await connectDB();

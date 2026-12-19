@@ -1,8 +1,15 @@
 export default async function handler(req, res) {
+  const backendURL = process.env.DEMO_BACKEND_URL;
+
+  if (!backendURL) {
+    return res.status(503).json({
+      success: false,
+      message: "Demo backend configuration missing",
+    });
+  }
+
   try {
-    const response = await fetch(
-      "https://camp-nou-demo-backend.onrender.com/"
-    );
+    const response = await fetch(backendURL);
 
     return res.status(response.ok ? 200 : 503).json({
       success: response.ok,

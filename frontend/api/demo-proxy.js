@@ -8,6 +8,10 @@ const allowedRoutes = [
   /^wishlist\/[a-f0-9]{24}$/,
   /^checkout$/,
   /^orders\/my-orders$/,
+  /^orders\/active-reservation$/,
+  /^addresses$/,
+  /^addresses\/[a-f0-9]{24}$/,
+  /^addresses\/[a-f0-9]{24}\/default$/,
 ];
 
 export default async function handler(req, res) {
@@ -51,7 +55,13 @@ export default async function handler(req, res) {
     }
   }
 
-  if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) {
+  const isAddressUpdate =
+    method === "PUT" && /^addresses\/[a-f0-9]{24}$/.test(path);
+
+  if (
+    !["GET", "POST", "PATCH", "DELETE"].includes(method) &&
+    !isAddressUpdate
+  ) {
     return res.status(405).json({
       message: "Method not allowed",
     });
@@ -81,7 +91,7 @@ export default async function handler(req, res) {
       redirect: "error",
     };
 
-    if (["POST", "PATCH", "DELETE"].includes(method)) {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
       if (req.body !== undefined) {
         options.body =
           typeof req.body === "string" ? req.body : JSON.stringify(req.body);

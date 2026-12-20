@@ -44,6 +44,12 @@ import multer from "multer";
 
 const app = express();
 
+// Reverse Proxy Configuration
+
+if (process.env.TRUST_PROXY === "loopback") {
+  app.set("trust proxy", "loopback");
+}
+
 // Allowed Origins
 
 const allowedOrigins = [

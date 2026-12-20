@@ -11,6 +11,8 @@ Set these service variables and deploy the backend first.
 - NODE_ENV=production
 - PAYMENT_MODE=test
 - SANDBOX_PAYMENT_ENABLED=true
+- TEST_RESERVATION_RELEASE_ENABLED=true enables manual cancellation and
+  automatic expiry of unpaid test reservations after gateway checks.
 - DEMO_MODE=false
 - STORE_CREDIT_ENABLED=false
 - MONGO_URI must select a dedicated test database. The default name is

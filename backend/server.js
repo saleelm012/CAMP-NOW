@@ -176,6 +176,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
+const HOST = process.env.HOST || "0.0.0.0";
 
 // Initialize Application
 
@@ -191,8 +192,8 @@ const startServer = async () => {
 
     // Start HTTP Server
 
-    app.listen(PORT, () => {
-      console.log(`port running ${PORT}`);
+    app.listen(PORT, HOST, () => {
+      console.log(`Server running on ${HOST}:${PORT}`);
 
       // Start Background Workers
 

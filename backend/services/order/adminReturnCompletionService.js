@@ -5,7 +5,10 @@ import { randomUUID } from "node:crypto";
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import paymentConfig from "../../config/payment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -20,8 +23,6 @@ import {
   REFUND_METHOD,
   REFUND_REQUEST_STATE,
 } from "../../constants/refundConstants.js";
-
-import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
 
 import { releaseOrderStock } from "./orderInventory.js";
 
@@ -132,15 +133,14 @@ export const completeReturnRequest = async ({
 
         if (
           isWalletOrder &&
-          (!["development", "test"].includes(process.env.NODE_ENV) ||
-            paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST)
+          !isSandboxPaymentEnabled() &&
+          !isDemoWalletEnabled()
         ) {
           throw createError(
             "Wallet returns are available only in test mode",
             403,
           );
         }
-
         // Find Paid Payment Record
 
         const payments = await Payment.find({

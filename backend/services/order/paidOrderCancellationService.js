@@ -1,7 +1,8 @@
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import paymentConfig from "../../config/payment.js";
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
+
 import refundConfig from "../../config/refund.js";
 
 import {
@@ -50,10 +51,7 @@ export const cancelPaidOrder = async ({
 
   // Restrict Cancellation to Test Environment
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST
-  ) {
+  if (!isSandboxPaymentEnabled()) {
     throw createError("Paid order cancellation is restricted to test mode");
   }
 

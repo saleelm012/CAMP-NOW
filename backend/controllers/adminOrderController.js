@@ -167,7 +167,8 @@ export const processRefund = async (req, res) => {
 
     // Extract Refund Request Details
 
-    const { refundConfirmed, refundMethod, note } = req.body ?? {};
+    const { refundConfirmed, refundMethod, customerConsentConfirmed, note } =
+      req.body ?? {};
 
     // Process Refund
 
@@ -176,6 +177,7 @@ export const processRefund = async (req, res) => {
       adminId: req.admin._id,
       refundConfirmed,
       refundMethod,
+      customerConsentConfirmed,
       note,
     });
 

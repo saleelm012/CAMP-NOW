@@ -181,6 +181,32 @@ const paymentSchema = new mongoose.Schema(
         default: null,
       },
 
+      // Customer Consent Audit
+
+      customerConsent: {
+        confirmed: {
+          type: Boolean,
+          default: false,
+        },
+
+        recordedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          default: null,
+        },
+
+        recordedAt: {
+          type: Date,
+          default: null,
+        },
+
+        reference: {
+          type: String,
+          trim: true,
+          maxlength: 500,
+          default: "",
+        },
+      },
+
       // Refund Amount
 
       amount: {

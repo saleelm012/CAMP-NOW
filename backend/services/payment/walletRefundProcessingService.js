@@ -3,8 +3,12 @@ import { randomUUID } from "node:crypto";
 
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
+import refundConfig from "../../config/refund.js";
 
-import paymentConfig from "../../config/payment.js";
+import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
 
 import {
   PAYMENT_METHOD,
@@ -36,13 +40,18 @@ const createError = (message, statusCode = 400) => {
 
 // Process Simulated Wallet Refund
 
-export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
+export const processWalletRefund = async ({
+  orderId,
+  adminId,
+  customerConsentConfirmed = false,
+  note = "",
+}) => {
+  if (!refundConfig.walletRefundEnabled) {
+    throw createError("Wallet refund integration is not enabled", 409);
+  }
   // Validate Test Environment
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST
-  ) {
+  if (!isSandboxPaymentEnabled() && !isDemoWalletEnabled()) {
     throw createError("Simulated wallet refunds are disabled", 403);
   }
 
@@ -94,23 +103,49 @@ export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
 
         // Validate Payment Method
 
-        if (order.paymentMethod !== PAYMENT_METHOD.RAZORPAY) {
+        const isCOD = order.paymentMethod === PAYMENT_METHOD.COD;
+
+        const isRazorpay = order.paymentMethod === PAYMENT_METHOD.RAZORPAY;
+
+        if (!isCOD && !isRazorpay) {
           throw createError("Unsupported wallet refund payment method", 409);
+        }
+
+        if (isRazorpay && !isSandboxPaymentEnabled()) {
+          throw createError(
+            "Razorpay wallet refunds require sandbox testing",
+            403,
+          );
         }
 
         // Validate Customer Wallet Refund Consent
 
-        validateRefundConsent({
-          order,
-          refundMethod: REFUND_METHOD.WALLET,
-        });
+        // Preserve existing customer consent, or record actual consent
+        // obtained by the admin for this simulated refund.
+        let hasStoredConsent = false;
+        try {
+          validateRefundConsent({
+            order,
+            refundMethod: REFUND_METHOD.WALLET,
+          });
+          hasStoredConsent = true;
+        } catch (error) {
+          if (error.statusCode !== 409) throw error;
+        }
+
+        if (
+          !hasStoredConsent &&
+          (customerConsentConfirmed !== true || !normalizedNote)
+        ) {
+          throw createError("Customer consent and reference are required", 409);
+        }
 
         // Find Associated Payment
 
         const payments = await Payment.find({
           order: order._id,
           user: order.user,
-          method: PAYMENT_METHOD.RAZORPAY,
+          method: order.paymentMethod,
           status: PAYMENT_STATUS.REFUND_PENDING,
         })
           .limit(2)
@@ -127,16 +162,40 @@ export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
 
         // Validate Payment Eligibility
 
+        const paidAt = payment.paidAt
+          ? new Date(payment.paidAt).getTime()
+          : NaN;
+
         if (
-          payment.providerMode !== PAYMENT_PROVIDER_MODE.TEST ||
-          !payment.paidAt ||
-          !payment.razorpayPaymentId ||
+          !Number.isFinite(paidAt) ||
+          paidAt > Date.now() ||
           payment.refund?.status !== REFUND_STATUS.PENDING
         ) {
           throw createError(
             "Payment is not eligible for simulated wallet refund",
             409,
           );
+        }
+
+        // Validate Razorpay Payment Integrity
+
+        if (
+          isRazorpay &&
+          (payment.providerMode !== PAYMENT_PROVIDER_MODE.TEST ||
+            !payment.razorpayPaymentId)
+        ) {
+          throw createError("Invalid Razorpay test payment", 409);
+        }
+
+        // Validate COD Payment Integrity
+
+        if (
+          isCOD &&
+          (payment.attemptNumber !== 1 ||
+            payment.razorpayOrderId ||
+            payment.razorpayPaymentId)
+        ) {
+          throw createError("Invalid COD payment information", 409);
         }
 
         // Validate Existing Refund Method
@@ -172,6 +231,16 @@ export const processWalletRefund = async ({ orderId, adminId, note = "" }) => {
         payment.refund.initiatedBy = adminId;
 
         payment.refund.initiatedAt = new Date();
+
+        // Record consent in the same transaction as the simulated credit.
+        payment.refund.customerConsent = {
+          confirmed: true,
+          recordedBy: adminId,
+          recordedAt: new Date(),
+          reference: hasStoredConsent
+            ? "Existing customer wallet preference"
+            : normalizedNote,
+        };
 
         // Credit Customer Wallet
 

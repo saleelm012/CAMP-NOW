@@ -49,11 +49,14 @@ const getRefundPreference = (order) => {
   };
 };
 
+
 // Check Wallet Refund Method Eligibility
 
 const getWalletRefundEligibility = ({ order, paymentProviderMode }) => {
   if (
-    order.paymentMethod !== PAYMENT_METHOD.RAZORPAY ||
+    ![PAYMENT_METHOD.COD, PAYMENT_METHOD.RAZORPAY].includes(
+      order.paymentMethod,
+    ) ||
     order.paymentStatus !== PAYMENT_STATUS.PAID
   ) {
     return false;
@@ -62,13 +65,9 @@ const getWalletRefundEligibility = ({ order, paymentProviderMode }) => {
   try {
     validateRefundPreference({
       refundMethod: REFUND_METHOD.WALLET,
-
       paymentMethod: order.paymentMethod,
-
       paymentStatus: order.paymentStatus,
-
       providerMode: paymentProviderMode,
-
       walletRefundEnabled: refundConfig.walletRefundEnabled,
     });
 
@@ -81,7 +80,6 @@ const getWalletRefundEligibility = ({ order, paymentProviderMode }) => {
     throw error;
   }
 };
-
 // Get Customer Orders
 
 export const getCustomerOrders = async ({

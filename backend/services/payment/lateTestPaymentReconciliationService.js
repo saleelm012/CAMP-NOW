@@ -1,7 +1,7 @@
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
-import paymentConfig from "../../config/payment.js";
+import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 
 import {
   ORDER_STATUS,
@@ -25,8 +25,7 @@ export const inspectCancelledTestPayment = async (paymentId) => {
   // Restrict To Test Environment
 
   if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST ||
+    !isSandboxPaymentEnabled() ||
     !process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_")
   ) {
     throw new Error("Late test payment reconciliation is unavailable");
@@ -67,8 +66,7 @@ export const inspectCancelledTestPayment = async (paymentId) => {
   const gateway = getRazorpayClient();
 
   const gatewayPayments = await fetchAllGatewayPayments(
-    (orderId, options) =>
-      gateway.fetchOrderPayments(orderId, options),
+    (orderId, options) => gateway.fetchOrderPayments(orderId, options),
 
     payment.razorpayOrderId,
   );
@@ -78,17 +76,11 @@ export const inspectCancelledTestPayment = async (paymentId) => {
   // Detect Late Captured Payments
 
   for (const item of gatewayPayments) {
-    if (
-      item?.status !== "captured" &&
-      item?.captured !== true
-    ) {
+    if (item?.status !== "captured" && item?.captured !== true) {
       continue;
     }
 
-    if (
-      typeof item.id !== "string" ||
-      !/^pay_[A-Za-z0-9]+$/.test(item.id)
-    ) {
+    if (typeof item.id !== "string" || !/^pay_[A-Za-z0-9]+$/.test(item.id)) {
       throw new Error("Invalid captured gateway payment ID");
     }
 

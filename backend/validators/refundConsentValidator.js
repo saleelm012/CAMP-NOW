@@ -1,67 +1,70 @@
 import { REFUND_METHOD } from "../constants/refundConstants.js";
+import { PAYMENT_METHOD } from "../constants/orderConstants.js";
 
-// Validate Customer Refund Consent
+// Create Validation Error
+
+const createError = (message) => {
+  const error = new Error(message);
+
+  error.statusCode = 409;
+
+  return error;
+};
+
+// Validate Refund Method And Customer Consent
 
 export const validateRefundConsent = ({
   order,
   refundMethod,
 }) => {
-  const createError = (message) => {
-    const error = new Error(message);
-
-    error.statusCode = 409;
-
-    return error;
-  };
+  // Validate Order
 
   if (!order) {
     throw createError("Order information is required");
   }
 
+  // Validate Refund Method
+
   if (!Object.values(REFUND_METHOD).includes(refundMethod)) {
     throw createError("Invalid refund method");
   }
 
-  const savedMethod = order.refundPreference?.method;
+  // Wallet Payments Must Be Refunded To Wallet
 
-  // Maintain Backward Compatibility for Existing Orders
-
-  const preferredMethod =
-    savedMethod ?? REFUND_METHOD.ORIGINAL_PAYMENT;
-
-  // Validate Stored Refund Preference
-
-  if (!Object.values(REFUND_METHOD).includes(preferredMethod)) {
-    throw createError("Invalid stored refund preference");
-  }
-
-  // Prevent Refund Method Modification
-
-  if (refundMethod !== preferredMethod) {
+  if (
+    order.paymentMethod === PAYMENT_METHOD.WALLET &&
+    refundMethod !== REFUND_METHOD.WALLET
+  ) {
     throw createError(
-      "Refund method does not match the customer's preference",
+      "Wallet payments must be refunded to wallet",
     );
   }
 
-  // Require Explicit Customer Consent for Wallet Refund
+  // Original Payment Refund
 
-  if (refundMethod === REFUND_METHOD.WALLET) {
-    const selectedAt = order.refundPreference?.selectedAt;
-
-    const selectedTime = selectedAt
-      ? new Date(selectedAt).getTime()
-      : NaN;
-
-    if (
-      savedMethod !== REFUND_METHOD.WALLET ||
-      !Number.isFinite(selectedTime) ||
-      selectedTime > Date.now()
-    ) {
-      throw createError(
-        "Valid customer consent is required for wallet refund",
-      );
-    }
+  if (refundMethod === REFUND_METHOD.ORIGINAL_PAYMENT) {
+    return refundMethod;
   }
 
-  return preferredMethod;
+  // Validate Customer Consent For Wallet Refund
+
+  const savedMethod = order.refundPreference?.method;
+
+  const selectedAt = order.refundPreference?.selectedAt;
+
+  const selectedTime = selectedAt
+    ? new Date(selectedAt).getTime()
+    : NaN;
+
+  if (
+    savedMethod !== REFUND_METHOD.WALLET ||
+    !Number.isFinite(selectedTime) ||
+    selectedTime > Date.now()
+  ) {
+    throw createError(
+      "Valid customer consent is required for wallet refund",
+    );
+  }
+
+  return refundMethod;
 };

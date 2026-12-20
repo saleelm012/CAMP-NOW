@@ -117,6 +117,7 @@ export const processOrderRefund = async (
   {
     refundConfirmed = false,
     refundMethod = "original_payment",
+    customerConsentConfirmed = false,
     note = "",
   } = {},
 ) => {
@@ -126,6 +127,7 @@ export const processOrderRefund = async (
       {
         refundConfirmed,
         refundMethod,
+        customerConsentConfirmed,
         note,
       },
     );

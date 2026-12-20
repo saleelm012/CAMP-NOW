@@ -2,8 +2,6 @@ import { useState, useEffect, useRef } from "react";
 
 import { RotateCcw, X, Info, LoaderCircle, Wallet } from "lucide-react";
 
-import RefundMethodSelector from "../RefundMethodSelector";
-
 import {
   RETURN_REASONS,
   MAX_RETURN_REASON_LENGTH,
@@ -20,7 +18,6 @@ const ReturnOrderModal = ({
   onConfirm,
   requesting = false,
   error = "",
-  canSelectWalletRefund = false,
   isWalletOrder = false,
 }) => {
   const dialogRef = useRef(null);
@@ -28,10 +25,6 @@ const ReturnOrderModal = ({
   const [selectedReason, setSelectedReason] = useState("");
 
   const [customReason, setCustomReason] = useState("");
-
-  const [refundMethod, setRefundMethod] = useState(
-    REFUND_METHOD.ORIGINAL_PAYMENT,
-  );
 
   // Manage Native Dialog
 
@@ -57,17 +50,8 @@ const ReturnOrderModal = ({
 
       setCustomReason("");
 
-      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
     }
   }, [isOpen]);
-
-  // Reset Wallet Selection When Eligibility Changes
-
-  useEffect(() => {
-    if (isWalletOrder || !canSelectWalletRefund) {
-      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
-    }
-  }, [isWalletOrder, canSelectWalletRefund]);
 
   // Determine Final Return Reason
 
@@ -78,19 +62,12 @@ const ReturnOrderModal = ({
 
   const selectedRefundMethod = isWalletOrder
     ? REFUND_METHOD.WALLET
-    : refundMethod;
+    : REFUND_METHOD.ORIGINAL_PAYMENT;
 
   // Validate Reason
 
   const isValidReason =
     finalReason.length > 0 && finalReason.length <= MAX_RETURN_REASON_LENGTH;
-
-  // Validate Refund Method
-
-  const isValidRefundMethod =
-    isWalletOrder ||
-    selectedRefundMethod === REFUND_METHOD.ORIGINAL_PAYMENT ||
-    (selectedRefundMethod === REFUND_METHOD.WALLET && canSelectWalletRefund);
 
   // Close Modal
 
@@ -113,7 +90,7 @@ const ReturnOrderModal = ({
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (requesting || !isValidReason || !isValidRefundMethod) {
+    if (requesting || !isValidReason) {
       return;
     }
 
@@ -223,8 +200,8 @@ const ReturnOrderModal = ({
 
           {/* Refund Method */}
 
+          {isWalletOrder && (
           <div className="border-t border-slate-200 pt-4">
-            {isWalletOrder ? (
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-slate-800">
                   Refund method
@@ -256,15 +233,8 @@ const ReturnOrderModal = ({
                   </div>
                 </div>
               </div>
-            ) : (
-              <RefundMethodSelector
-                value={refundMethod}
-                onChange={setRefundMethod}
-                canSelectWalletRefund={canSelectWalletRefund}
-                disabled={requesting}
-              />
-            )}
           </div>
+          )}
 
           {/* Return Information */}
 
@@ -282,9 +252,7 @@ const ReturnOrderModal = ({
                 <>
                   Your return request will be reviewed before approval. Refund
                   processing will begin only after the return is approved and
-                  completed, using your selected refund method.
-                  {selectedRefundMethod === REFUND_METHOD.WALLET &&
-                    " Wallet refunds are simulated store credits."}
+                  completed. The admin will arrange the simulated refund. Wallet credits require your consent.
                 </>
               )}
             </p>
@@ -317,7 +285,7 @@ const ReturnOrderModal = ({
 
           <button
             type="submit"
-            disabled={requesting || !isValidReason || !isValidRefundMethod}
+            disabled={requesting || !isValidReason}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {requesting ? (

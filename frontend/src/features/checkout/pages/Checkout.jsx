@@ -20,6 +20,7 @@ import useReservationMatch from "../../payment/hooks/useReservationMatch";
 import usePaymentCountdown from "../../payment/hooks/usePaymentCountdown";
 import PaymentCountdown from "../../payment/components/PaymentCountdown";
 import { useNotification } from "../../../context/NotificationContext";
+import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
 
 import CheckoutAddress from "../components/CheckoutAddress";
 import CheckoutOrderSummary from "../components/CheckoutOrderSummary";
@@ -170,7 +171,7 @@ const Checkout = () => {
 
   const isPaymentMethodValid =
     paymentMethod === "COD" ||
-    (paymentMethod === "RAZORPAY" && import.meta.env.DEV) ||
+    (paymentMethod === "RAZORPAY" && isSandboxPaymentEnabled()) ||
     (paymentMethod === "WALLET" && canPayWithWallet);
 
   // Restore or Automatically Select Delivery Address
@@ -237,7 +238,7 @@ const Checkout = () => {
 
     if (method === "WALLET" && !canPayWithWallet) return;
 
-    if (method === "RAZORPAY" && !import.meta.env.DEV) return;
+    if (method === "RAZORPAY" && !isSandboxPaymentEnabled()) return;
 
     selectPaymentMethod(method);
   };

@@ -2,8 +2,6 @@ import { useState, useEffect, useRef } from "react";
 
 import { PackageX, X, Info, LoaderCircle, Wallet } from "lucide-react";
 
-import RefundMethodSelector from "../RefundMethodSelector";
-
 import {
   CANCELLATION_REASONS,
   MAX_CANCELLATION_REASON_LENGTH,
@@ -21,7 +19,6 @@ const CancelOrderModal = ({
   cancelling = false,
   error = "",
   requiresRefund = false,
-  canSelectWalletRefund = false,
   isWalletOrder = false,
 }) => {
   const dialogRef = useRef(null);
@@ -29,10 +26,6 @@ const CancelOrderModal = ({
   const [selectedReason, setSelectedReason] = useState("");
 
   const [customReason, setCustomReason] = useState("");
-
-  const [refundMethod, setRefundMethod] = useState(
-    REFUND_METHOD.ORIGINAL_PAYMENT,
-  );
 
   // Manage Modal Visibility
 
@@ -54,17 +47,8 @@ const CancelOrderModal = ({
     if (!isOpen) {
       setSelectedReason("");
       setCustomReason("");
-      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
     }
   }, [isOpen]);
-
-  // Reset Wallet Selection When Eligibility Changes
-
-  useEffect(() => {
-    if (isWalletOrder || !requiresRefund || !canSelectWalletRefund) {
-      setRefundMethod(REFUND_METHOD.ORIGINAL_PAYMENT);
-    }
-  }, [isWalletOrder, requiresRefund, canSelectWalletRefund]);
 
   // Determine Final Cancellation Reason
 
@@ -80,16 +64,8 @@ const CancelOrderModal = ({
   const selectedRefundMethod = isWalletOrder
     ? REFUND_METHOD.WALLET
     : requiresRefund
-      ? refundMethod
+      ? REFUND_METHOD.ORIGINAL_PAYMENT
       : undefined;
-
-  // Validate Refund Method
-
-  const isValidRefundMethod =
-    isWalletOrder ||
-    !requiresRefund ||
-    refundMethod === REFUND_METHOD.ORIGINAL_PAYMENT ||
-    (refundMethod === REFUND_METHOD.WALLET && canSelectWalletRefund);
 
   // Handle Modal Close
 
@@ -112,7 +88,7 @@ const CancelOrderModal = ({
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (cancelling || !isValidReason || !isValidRefundMethod) {
+    if (cancelling || !isValidReason) {
       return;
     }
 
@@ -218,19 +194,6 @@ const CancelOrderModal = ({
             )}
           </fieldset>
 
-          {/* Refund Method Selection */}
-
-          {requiresRefund && !isWalletOrder && (
-            <div className="border-t border-slate-200 pt-4">
-              <RefundMethodSelector
-                value={refundMethod}
-                onChange={setRefundMethod}
-                canSelectWalletRefund={canSelectWalletRefund}
-                disabled={cancelling}
-              />
-            </div>
-          )}
-
           {/* Automatic Wallet Refund Information */}
 
           {isWalletOrder && (
@@ -274,7 +237,7 @@ const CancelOrderModal = ({
               {isWalletOrder
                 ? " Your simulated wallet refund will be processed automatically."
                 : requiresRefund
-                  ? " A simulated refund request will be initiated using your selected refund method."
+                  ? " A simulated refund request will be reviewed by the admin. Wallet credit requires your consent."
                   : ""}
             </p>
           </div>
@@ -306,7 +269,7 @@ const CancelOrderModal = ({
 
           <button
             type="submit"
-            disabled={cancelling || !isValidReason || !isValidRefundMethod}
+            disabled={cancelling || !isValidReason}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {cancelling ? (

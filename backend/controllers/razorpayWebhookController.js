@@ -1,4 +1,4 @@
-import paymentConfig from "../config/payment.js";
+import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
 
 import { verifyRazorpayWebhookSignature } from "../services/payment/verifyRazorpayWebhookSignature.js";
 
@@ -27,15 +27,11 @@ const getWebhookDetails = (payload, eventId) => {
 export const handleRazorpayWebhook = async (req, res) => {
   // Restrict processing to the sandbox environment.
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== "test"
-  ) {
+  if (!isSandboxPaymentEnabled()) {
     return res.status(503).json({
       message: "Test webhook processing is disabled",
     });
   }
-
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
   if (!webhookSecret) {

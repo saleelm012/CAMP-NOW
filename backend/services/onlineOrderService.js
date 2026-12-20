@@ -23,6 +23,8 @@ import generateOrderId from "../utils/generateOrderId.js";
 
 import { getCheckoutSummary } from "./checkoutService.js";
 
+import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
+
 import {
   createOrderError,
   validateCreateOrderRequest,
@@ -295,10 +297,7 @@ export const createOnlineOrder = async ({
 }) => {
   // Validate environment and payment mode
 
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== PAYMENT_PROVIDER_MODE.TEST
-  ) {
+  if (!isSandboxPaymentEnabled()) {
     throw createOrderError(
       "Online payment is unavailable",
       503,

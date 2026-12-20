@@ -6,6 +6,11 @@ import Payment from "../../models/Payment.js";
 import refundConfig from "../../config/refund.js";
 
 import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
+
+import {
   ORDER_STATUS,
   PAYMENT_STATUS,
   PAYMENT_METHOD,
@@ -15,8 +20,6 @@ import {
 import { REFUND_METHOD } from "../../constants/refundConstants.js";
 
 import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
-
-import { validateRefundConsent } from "../../validators/refundConsentValidator.js";
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -35,47 +38,36 @@ const getRefundPreference = (order) => {
 
 // Get Admin Refund Options
 
+
 const getAdminRefundOptions = ({ order, paymentProviderMode }) => {
   const preferredMethod =
     order.refundPreference?.method ?? REFUND_METHOD.ORIGINAL_PAYMENT;
 
   const walletRefundEnabled = refundConfig.walletRefundEnabled === true;
 
-  let canProcessWalletRefund = false;
+  const isEligibleCOD =
+    order.paymentMethod === PAYMENT_METHOD.COD &&
+    (isSandboxPaymentEnabled() || isDemoWalletEnabled());
+
+  const isEligibleRazorpay =
+    order.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
+    isSandboxPaymentEnabled() &&
+    process.env.PAYMENT_MODE === "test" &&
+    paymentProviderMode === PAYMENT_PROVIDER_MODE.TEST;
 
   const isWalletRefundEligible =
     walletRefundEnabled &&
-    ["development", "test"].includes(process.env.NODE_ENV) &&
-    process.env.PAYMENT_MODE === "test" &&
-    order.paymentMethod === PAYMENT_METHOD.RAZORPAY &&
+    (isEligibleCOD || isEligibleRazorpay) &&
     order.paymentStatus === PAYMENT_STATUS.REFUND_PENDING &&
-    paymentProviderMode === PAYMENT_PROVIDER_MODE.TEST &&
-    preferredMethod === REFUND_METHOD.WALLET &&
     (order.orderStatus === ORDER_STATUS.CANCELLED ||
       (order.orderStatus === ORDER_STATUS.RETURNED &&
         order.returnRequest?.status === RETURN_STATUS.COMPLETED));
 
-  if (isWalletRefundEligible) {
-    try {
-      validateRefundConsent({
-        order,
-        refundMethod: REFUND_METHOD.WALLET,
-      });
-
-      canProcessWalletRefund = true;
-    } catch (error) {
-      if (error.statusCode !== 409) {
-        throw error;
-      }
-    }
-  }
-
   return {
     preferredMethod,
-
     walletRefundEnabled,
-
-    canProcessWalletRefund,
+    canProcessWalletRefund: isWalletRefundEligible,
+    requiresCustomerConsent: true,
   };
 };
 

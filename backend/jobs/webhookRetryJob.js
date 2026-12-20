@@ -1,6 +1,6 @@
 import WebhookEvent, { WEBHOOK_STATUS } from "../models/WebhookEvent.js";
 
-import paymentConfig from "../config/payment.js";
+import { isSandboxPaymentEnabled } from "../config/sandboxPayment.js";
 
 import { MAX_ATTEMPTS } from "../constants/webhookConstants.js";
 
@@ -23,10 +23,7 @@ let isRunning = false;
 // Execute Webhook Retry Job
 
 export const runWebhookRetryJob = async () => {
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== "test"
-  ) {
+  if (!isSandboxPaymentEnabled()) {
     return;
   }
 
@@ -125,10 +122,7 @@ export const runWebhookRetryJob = async () => {
 // Start Webhook Retry Job
 
 export const startWebhookRetryJob = () => {
-  if (
-    !["development", "test"].includes(process.env.NODE_ENV) ||
-    paymentConfig.mode !== "test"
-  ) {
+  if (!isSandboxPaymentEnabled()) {
     return;
   }
 

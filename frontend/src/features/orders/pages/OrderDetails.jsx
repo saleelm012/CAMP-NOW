@@ -92,12 +92,6 @@ const OrderDetailsContent = ({ userId, orderId }) => {
     order?.paymentStatus === "paid" &&
     order?.paymentProviderMode === "test";
 
-  // Backend-Driven Wallet Refund Eligibility
-
-  const canSelectWalletRefund =
-    order?.refundOptions?.walletRefundEnabled === true &&
-    order?.refundOptions?.canSelectWalletRefund === true;
-
   // Open Cancellation Modal
 
   const handleOpenCancelModal = () => {
@@ -122,7 +116,7 @@ const OrderDetailsContent = ({ userId, orderId }) => {
 
   // Confirm Order Cancellation
 
-  const handleConfirmCancellation = async (reason, refundMethod) => {
+  const handleConfirmCancellation = async (reason) => {
     if (loading || actionLoading || !canCancelOrder(order)) {
       return;
     }
@@ -130,7 +124,7 @@ const OrderDetailsContent = ({ userId, orderId }) => {
     const selectedRefundMethod = isWalletOrder
       ? "wallet"
       : requiresCancellationRefund
-        ? (refundMethod ?? "original_payment")
+        ? "original_payment"
         : undefined;
 
     const success = await handleCancelOrder(reason, selectedRefundMethod);
@@ -164,15 +158,12 @@ const OrderDetailsContent = ({ userId, orderId }) => {
 
   // Confirm Order Return
 
-  const handleConfirmReturn = async (
-    reason,
-    refundMethod = "original_payment",
-  ) => {
+  const handleConfirmReturn = async (reason) => {
     if (loading || actionLoading || !canReturnOrder(order)) {
       return;
     }
 
-    const selectedRefundMethod = isWalletOrder ? "wallet" : refundMethod;
+    const selectedRefundMethod = isWalletOrder ? "wallet" : "original_payment";
 
     const success = await handleReturnOrder(reason, selectedRefundMethod);
 
@@ -323,7 +314,6 @@ const OrderDetailsContent = ({ userId, orderId }) => {
           error={cancellationError}
           requiresRefund={requiresCancellationRefund}
           isWalletOrder={isWalletOrder}
-          canSelectWalletRefund={canSelectWalletRefund}
         />
 
         {/* Return Modal */}
@@ -335,7 +325,6 @@ const OrderDetailsContent = ({ userId, orderId }) => {
           requesting={requesting}
           error={returnError}
           isWalletOrder={isWalletOrder}
-          canSelectWalletRefund={canSelectWalletRefund}
         />
       </div>
     </main>

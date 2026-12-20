@@ -6,6 +6,11 @@ import Payment from "../../models/Payment.js";
 import refundConfig from "../../config/refund.js";
 
 import {
+  isSandboxPaymentEnabled,
+  isDemoWalletEnabled,
+} from "../../config/sandboxPayment.js";
+
+import {
   ORDER_STATUS,
   RETURN_STATUS,
   PAYMENT_METHOD,
@@ -13,14 +18,18 @@ import {
   REFUND_STATUS,
 } from "../../constants/orderConstants.js";
 
-import { PAYMENT_PROVIDER_MODE } from "../../constants/paymentGatewayConstants.js";
+import {
+  PAYMENT_PROVIDER_MODE,
+} from "../../constants/paymentGatewayConstants.js";
 
 import {
   REFUND_METHOD,
   MAX_REFUND_NOTE_LENGTH,
 } from "../../constants/refundConstants.js";
 
-import { validateRefundConsent } from "../../validators/refundConsentValidator.js";
+import {
+  validateRefundConsent,
+} from "../../validators/refundConsentValidator.js";
 
 import { processTestRefund } from "./testRefundService.js";
 import { processWalletRefund } from "./walletRefundProcessingService.js";
@@ -42,6 +51,7 @@ export const processOrderRefund = async ({
   adminId,
   refundConfirmed,
   refundMethod = REFUND_METHOD.ORIGINAL_PAYMENT,
+  customerConsentConfirmed = false,
   note = "",
 }) => {
   // Validate IDs
@@ -55,7 +65,10 @@ export const processOrderRefund = async ({
 
   // Validate Note
 
-  if (typeof note !== "string" || note.trim().length > MAX_REFUND_NOTE_LENGTH) {
+  if (
+    typeof note !== "string" ||
+    note.trim().length > MAX_REFUND_NOTE_LENGTH
+  ) {
     throw createError("Invalid refund note");
   }
 
@@ -85,7 +98,9 @@ export const processOrderRefund = async ({
 
   // Validate Pending Refund
 
-  if (existingOrder.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING) {
+  if (
+    existingOrder.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING
+  ) {
     throw createError("No pending refund found", 409);
   }
 
@@ -95,52 +110,76 @@ export const processOrderRefund = async ({
     refundMethod === REFUND_METHOD.WALLET &&
     !refundConfig.walletRefundEnabled
   ) {
-    throw createError("Wallet refund integration is not enabled", 409);
+    throw createError(
+      "Wallet refund integration is not enabled",
+      409,
+    );
   }
 
-  // Validate Customer Refund Consent
+  // Validate Original Payment Refund
 
-  validateRefundConsent({
-    order: existingOrder,
-    refundMethod,
-  });
+  if (refundMethod === REFUND_METHOD.ORIGINAL_PAYMENT) {
+    validateRefundConsent({
+      order: existingOrder,
+      refundMethod,
+    });
+  }
 
   // Handle Simulated Wallet Refund
 
   if (refundMethod === REFUND_METHOD.WALLET) {
-    // Restrict Wallet Refund to Sandbox
+    const isCOD =
+      existingOrder.paymentMethod === PAYMENT_METHOD.COD;
 
-    if (!["development", "test"].includes(process.env.NODE_ENV)) {
+    const isRazorpay =
+      existingOrder.paymentMethod === PAYMENT_METHOD.RAZORPAY;
+
+    // Validate Payment Method
+
+    if (!isCOD && !isRazorpay) {
+      throw createError(
+        "Unsupported wallet refund payment method",
+        409,
+      );
+    }
+
+    // Validate Environment
+
+    const isAllowed = isCOD
+      ? isSandboxPaymentEnabled() || isDemoWalletEnabled()
+      : isSandboxPaymentEnabled();
+
+    if (!isAllowed) {
       throw createError(
         "Wallet refunds are restricted to sandbox testing",
         403,
       );
     }
 
-    // Validate Payment Method
-
-    if (existingOrder.paymentMethod !== PAYMENT_METHOD.RAZORPAY) {
-      throw createError("Unsupported wallet refund payment method", 409);
-    }
-
     // Validate Wallet Refund Confirmation
 
     if (refundConfirmed !== true) {
-      throw createError("Simulated wallet refund must be confirmed");
+      throw createError(
+        "Simulated wallet refund must be confirmed",
+      );
     }
 
     // Process Wallet Refund
+    // Customer consent must be validated inside the transaction.
 
     return await processWalletRefund({
       orderId,
       adminId,
+      customerConsentConfirmed,
       note: normalizedNote,
     });
   }
 
   // Handle Razorpay Test Refund
 
-  if (existingOrder.paymentMethod === PAYMENT_METHOD.RAZORPAY) {
+  if (
+    existingOrder.paymentMethod === PAYMENT_METHOD.RAZORPAY
+  ) {
     const payments = await Payment.find({
       order: existingOrder._id,
       user: existingOrder.user,
@@ -152,13 +191,21 @@ export const processOrderRefund = async ({
       .lean();
 
     if (payments.length !== 1) {
-      throw createError("Unable to identify a unique refundable payment", 409);
+      throw createError(
+        "Unable to identify a unique refundable payment",
+        409,
+      );
     }
 
     // Validate Payment Provider
 
-    if (payments[0].providerMode !== PAYMENT_PROVIDER_MODE.TEST) {
-      throw createError("Unsupported refund payment provider", 409);
+    if (
+      payments[0].providerMode !== PAYMENT_PROVIDER_MODE.TEST
+    ) {
+      throw createError(
+        "Unsupported refund payment provider",
+        409,
+      );
     }
 
     // Process Razorpay Test Refund
@@ -185,7 +232,8 @@ export const processOrderRefund = async ({
       async () => {
         // Find Order
 
-        const order = await Order.findById(orderId).session(session);
+        const order = await Order.findById(orderId)
+          .session(session);
 
         if (!order) {
           throw createError("Order not found", 404);
@@ -201,12 +249,17 @@ export const processOrderRefund = async ({
 
         const isReturned =
           order.orderStatus === ORDER_STATUS.RETURNED &&
-          order.returnRequest?.status === RETURN_STATUS.COMPLETED;
+          order.returnRequest?.status ===
+            RETURN_STATUS.COMPLETED;
 
-        const isCancelled = order.orderStatus === ORDER_STATUS.CANCELLED;
+        const isCancelled =
+          order.orderStatus === ORDER_STATUS.CANCELLED;
 
         if (!isReturned && !isCancelled) {
-          throw createError("Order is not eligible for refund", 409);
+          throw createError(
+            "Order is not eligible for refund",
+            409,
+          );
         }
 
         // Prevent Duplicate Refund
@@ -217,11 +270,13 @@ export const processOrderRefund = async ({
 
         // Validate Pending Refund
 
-        if (order.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING) {
+        if (
+          order.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING
+        ) {
           throw createError("No pending refund found", 409);
         }
 
-        // Revalidate Customer Consent Inside Transaction
+        // Revalidate Refund Method Inside Transaction
 
         validateRefundConsent({
           order,
@@ -284,7 +339,9 @@ export const processOrderRefund = async ({
         // Validate Manual Refund Note
 
         if (!normalizedNote) {
-          throw createError("Manual refund reference or note is required");
+          throw createError(
+            "Manual refund reference or note is required",
+          );
         }
 
         const now = new Date();

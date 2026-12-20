@@ -1,10 +1,5 @@
 import { RETURN_WINDOW_MS } from "../constants/returnConstants";
 
-import {
-  isSandboxPaymentEnabled,
-  isWalletPaymentEnabled,
-} from "../../../config/sandboxPayment.js";
-
 // Order Status Configuration
 
 const ORDER_STATUS_CONFIG = {
@@ -175,7 +170,7 @@ export const isPendingOnlinePayment = (order) => {
 // Check Resume Payment Eligibility
 
 export const canResumePayment = (order) => {
-  if (!isSandboxPaymentEnabled()) return false;
+  if (!(order?.paymentAvailability?.razorpay === true)) return false;
 
   if (!isPendingOnlinePayment(order)) {
     return false;
@@ -215,14 +210,14 @@ export const canCancelOrder = (order) => {
   // Allow Paid Razorpay Test Orders
 
   const isPaidTestOrder =
-    isSandboxPaymentEnabled() &&
+    (order?.paymentAvailability?.razorpay === true) &&
     order.paymentMethod === "RAZORPAY" &&
     order.paymentStatus === "paid" &&
     order.paymentProviderMode === "test";
   // Allow Paid Wallet Orders in Sandbox or Demo Mode
 
   const isPaidWalletOrder =
-    isWalletPaymentEnabled() &&
+    order?.paymentAvailability?.wallet === true &&
     order.paymentMethod === "WALLET" &&
     order.paymentStatus === "paid";
 
@@ -232,7 +227,7 @@ export const canCancelOrder = (order) => {
 // Check Pending Payment Cancellation Eligibility
 
 export const canCancelPayment = (order) => {
-  return isSandboxPaymentEnabled() && isPendingOnlinePayment(order);
+  return (order?.paymentAvailability?.razorpay === true) && isPendingOnlinePayment(order);
 };
 
 // Check Order Return Eligibility

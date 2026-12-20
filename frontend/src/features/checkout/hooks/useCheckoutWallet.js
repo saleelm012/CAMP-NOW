@@ -1,37 +1,29 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 import { getWalletBalance } from "../../wallet/services/walletService";
 
-import { isWalletPaymentEnabled } from "../../../config/sandboxPayment.js";
-
-const WALLET_PAYMENT_ENABLED = isWalletPaymentEnabled();
-
-const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
-  const [wallet, setWallet] = useState(null);
-
-  const [loading, setLoading] = useState(WALLET_PAYMENT_ENABLED);
-
-  const [error, setError] = useState("");
-
+const useCheckoutWallet = ({
+  userId,
+  totalAmount,
+  walletPaymentEnabled = false,
+} = {}) => {
+  const [result, setResult] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const request = useMemo(
+    () => walletPaymentEnabled && userId ? { userId, refreshKey } : null,
+    [walletPaymentEnabled, userId, refreshKey],
+  );
 
-  // Fetch Wallet Balance
+  const current = request && result?.request === request ? result : null;
+  const loading = Boolean(request && !current);
+  const wallet = current?.wallet ?? null;
+  const error = current?.error ?? "";
 
   useEffect(() => {
-    if (!WALLET_PAYMENT_ENABLED || !userId) {
-      setWallet(null);
-      setLoading(false);
-      setError("");
-      return;
-    }
-
+    if (!request) return;
     let active = true;
 
     const fetchWallet = async () => {
-      setLoading(true);
-      setError("");
-      setWallet(null);
-
       try {
         const response = await getWalletBalance();
 
@@ -48,24 +40,13 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
           throw new Error("Invalid wallet response");
         }
 
-        setWallet({
-          ...walletData,
-          userId,
-        });
+        setResult({ request, wallet: { ...walletData, userId: request.userId } });
       } catch (error) {
         if (!active) return;
-
-        setWallet(null);
-
-        setError(
-          error.response?.data?.message ||
-            error.message ||
-            "Failed to load wallet balance",
-        );
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setResult({
+          request,
+          error: error.response?.data?.message || error.message || "Failed to load wallet balance",
+        });
       }
     };
 
@@ -74,7 +55,7 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
     return () => {
       active = false;
     };
-  }, [userId, refreshKey]);
+  }, [request]);
 
   // Validate Wallet Balance
 
@@ -111,15 +92,12 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
   // Check Wallet Payment Availability
 
   const canPayWithWallet = Boolean(
-    WALLET_PAYMENT_ENABLED && !loading && !error && hasSufficientBalance,
+    walletPaymentEnabled && !loading && !error && hasSufficientBalance,
   );
 
   // Refresh Wallet Balance
 
   const refreshWallet = useCallback(() => {
-    setWallet(null);
-    setLoading(true);
-    setError("");
     setRefreshKey((previous) => previous + 1);
   }, []);
 
@@ -135,7 +113,7 @@ const useCheckoutWallet = ({ userId, totalAmount } = {}) => {
 
     canPayWithWallet,
 
-    walletPaymentEnabled: WALLET_PAYMENT_ENABLED,
+    walletPaymentEnabled,
 
     refreshWallet,
   };

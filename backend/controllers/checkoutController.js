@@ -1,3 +1,4 @@
+import { getPaymentAvailability } from "../config/sandboxPayment.js";
 import { getCheckoutSummary } from "../services/checkoutService.js";
 
 // Get Customer Checkout Summary
@@ -16,7 +17,7 @@ export const getCheckout = async (req, res) => {
 
     return res.status(200).json({
       message: "Checkout summary fetched successfully",
-      checkout,
+      checkout: { ...checkout, paymentAvailability: getPaymentAvailability() },
     });
   } catch (error) {
     // Handle Expected Errors

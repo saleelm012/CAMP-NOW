@@ -20,7 +20,6 @@ import useReservationMatch from "../../payment/hooks/useReservationMatch";
 import usePaymentCountdown from "../../payment/hooks/usePaymentCountdown";
 import PaymentCountdown from "../../payment/components/PaymentCountdown";
 import { useNotification } from "../../../context/NotificationContext";
-import { isSandboxPaymentEnabled } from "../../../config/sandboxPayment.js";
 
 import CheckoutAddress from "../components/CheckoutAddress";
 import CheckoutOrderSummary from "../components/CheckoutOrderSummary";
@@ -71,6 +70,8 @@ const Checkout = () => {
     refreshCheckout,
   } = useCheckout();
 
+  const razorpayEnabled = checkout?.paymentAvailability?.razorpay === true;
+
   const {
     balance: walletBalance,
     loading: walletLoading,
@@ -81,6 +82,7 @@ const Checkout = () => {
     insufficientAmount,
     refreshWallet,
   } = useCheckoutWallet({
+    walletPaymentEnabled: checkout?.paymentAvailability?.wallet === true,
     userId,
     totalAmount: checkout?.pricing?.totalAmount,
   });
@@ -171,7 +173,7 @@ const Checkout = () => {
 
   const isPaymentMethodValid =
     paymentMethod === "COD" ||
-    (paymentMethod === "RAZORPAY" && isSandboxPaymentEnabled()) ||
+    (paymentMethod === "RAZORPAY" && razorpayEnabled) ||
     (paymentMethod === "WALLET" && canPayWithWallet);
 
   // Restore or Automatically Select Delivery Address
@@ -238,7 +240,7 @@ const Checkout = () => {
 
     if (method === "WALLET" && !canPayWithWallet) return;
 
-    if (method === "RAZORPAY" && !isSandboxPaymentEnabled()) return;
+    if (method === "RAZORPAY" && !razorpayEnabled) return;
 
     selectPaymentMethod(method);
   };
@@ -1039,6 +1041,7 @@ const Checkout = () => {
             {/* Payment Method */}
 
             <CheckoutPaymentMethod
+              razorpayEnabled={razorpayEnabled}
               paymentMethod={paymentMethod}
               onSelectPaymentMethod={handleSelectPaymentMethod}
               disabled={isCheckoutLocked}

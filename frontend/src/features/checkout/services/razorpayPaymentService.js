@@ -1,4 +1,17 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import api from "../../../axios/axios";
+
+// Normalize Payment API Error
+
+const createPaymentError = (error, fallbackMessage) => {
+  const paymentError = new Error(
+    error.response?.data?.message || fallbackMessage,
+  );
+
+  paymentError.statusCode = error.response?.status;
+  paymentError.status = error.response?.data?.status;
+
+  return paymentError;
+};
 
 // Verify Razorpay Test Payment
 
@@ -8,52 +21,34 @@ export const verifyRazorpayPayment = async ({
   razorpayPaymentId,
   razorpaySignature,
 }) => {
-  const response = await fetch(
-    `${API_URL}/orders/${encodeURIComponent(orderId)}/test-verify`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+  try {
+    const { data } = await api.post(
+      `/orders/${encodeURIComponent(orderId)}/test-verify`,
+      {
         razorpayOrderId,
         razorpayPaymentId,
         razorpaySignature,
-      }),
-    },
-  );
+      },
+    );
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.message || "Unable to verify payment");
+    return data;
+  } catch (error) {
+    throw createPaymentError(error, "Unable to verify payment");
   }
-
-  return data;
 };
 
 // Recover Existing Razorpay Test Payment
 
 export const recoverRazorpayPayment = async (orderId) => {
-  const response = await fetch(
-    `${API_URL}/orders/${encodeURIComponent(orderId)}/payment/recover`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    },
-  );
+  try {
+    const { data } = await api.post(
+      `/orders/${encodeURIComponent(orderId)}/payment/recover`,
+    );
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.message || "Unable to recover payment");
+    return data;
+  } catch (error) {
+    throw createPaymentError(error, "Unable to recover payment");
   }
-
-  return data;
 };
 
 // Cancel Pending Razorpay Test Payment
@@ -63,32 +58,22 @@ export const cancelRazorpayPayment = async (orderId) => {
     throw new Error("Order ID is required");
   }
 
-  const response = await fetch(
-    `${API_URL}/orders/${encodeURIComponent(orderId)}/payment/cancel`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    },
-  );
+  let data;
 
-  const data = await response.json().catch(() => ({}));
+  try {
+    const response = await api.post(
+      `/orders/${encodeURIComponent(orderId)}/payment/cancel`,
+    );
 
-  if (!response.ok) {
-    const error = new Error(data.message || "Unable to cancel payment");
-
-    error.statusCode = response.status;
-    error.status = data.status;
-
-    throw error;
+    data = response.data;
+  } catch (error) {
+    throw createPaymentError(error, "Unable to cancel payment");
   }
 
   if (
-    data.success !== true ||
-    data.status !== "cancelled" ||
-    data.orderId !== String(orderId)
+    data?.success !== true ||
+    data?.status !== "cancelled" ||
+    data?.orderId !== String(orderId)
   ) {
     throw new Error("Unable to confirm payment cancellation");
   }

@@ -5,10 +5,23 @@ export const isSandboxPaymentEnabled = () => {
     process.env.NODE_ENV,
   );
 
-  return (
-    isTestEnvironment &&
-    paymentConfig.mode === "test"
-  );
+  if (paymentConfig.mode !== "test") return false;
+  if (isTestEnvironment) return true;
+
+  // Hosted test orders must never affect store inventory or private demo data.
+  if (
+    process.env.NODE_ENV !== "production" ||
+    process.env.SANDBOX_PAYMENT_ENABLED !== "true" ||
+    process.env.PAYMENT_MODE !== "test" ||
+    process.env.DEMO_MODE === "true" ||
+    process.env.STORE_CREDIT_ENABLED === "true"
+  ) return false;
+
+  try {
+    return new URL(process.env.MONGO_URI).pathname === "/football_ecommerce_sandbox";
+  } catch {
+    return false;
+  }
 };
 
 export const isDemoWalletEnabled = () => {
@@ -31,4 +44,15 @@ export const isDemoWalletEnabled = () => {
   } catch {
     return false;
   }
+};
+export const getPaymentAvailability = () => {
+  const sandbox = isSandboxPaymentEnabled();
+  return {
+    razorpay: Boolean(
+      sandbox &&
+      process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_") &&
+      process.env.RAZORPAY_KEY_SECRET?.trim()
+    ),
+    wallet: sandbox || isDemoWalletEnabled(),
+  };
 };

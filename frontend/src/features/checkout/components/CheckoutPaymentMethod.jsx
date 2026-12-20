@@ -9,38 +9,24 @@ import {
 
 import { formatWalletAmount } from "../../wallet/utils/walletUtils";
 
-import {
-  isSandboxPaymentEnabled,
-  isWalletPaymentEnabled,
-} from "../../../config/sandboxPayment.js";
-
-// Check Sandbox Payment Availability
-
-const TEST_PAYMENT_ENABLED = isSandboxPaymentEnabled();
-
-const WALLET_PAYMENT_ENABLED = isWalletPaymentEnabled();
-
 const PAYMENT_OPTIONS = [
   {
     value: "COD",
     label: "Cash on Delivery",
     description: "Pay when your order is delivered.",
     icon: Banknote,
-    enabled: true,
   },
   {
     value: "RAZORPAY",
     label: "Online Payment (Razorpay Test Mode)",
     description: "Test payment only. No real money will be charged.",
     icon: CreditCard,
-    enabled: TEST_PAYMENT_ENABLED,
   },
   {
     value: "WALLET",
     label: "CAMP NOU Wallet",
     description: "Pay using your simulated store credit.",
     icon: Wallet,
-    enabled: WALLET_PAYMENT_ENABLED,
   },
 ];
 
@@ -52,6 +38,7 @@ const CheckoutPaymentMethod = ({
   walletBalance = null,
   walletLoading = false,
   walletError = "",
+  razorpayEnabled = false,
   walletPaymentEnabled = false,
   canPayWithWallet = false,
   remainingBalance = null,
@@ -95,7 +82,7 @@ const CheckoutPaymentMethod = ({
             const isWallet = option.value === "WALLET";
 
             const isEnabled =
-              option.enabled && (!isWallet || walletPaymentEnabled);
+              option.value === "COD" || (isWallet ? walletPaymentEnabled : razorpayEnabled);
 
             const isOptionDisabled =
               disabled || !isEnabled || (isWallet && !canPayWithWallet);

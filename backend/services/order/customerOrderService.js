@@ -1,3 +1,4 @@
+import { getPaymentAvailability } from "../../config/sandboxPayment.js";
 import mongoose from "mongoose";
 
 import Order from "../../models/Order.js";
@@ -171,6 +172,7 @@ export const getCustomerOrders = async ({
 
   const normalizedOrders = orders.map((order) => ({
     ...order,
+    paymentAvailability: getPaymentAvailability(),
 
     refundPreference: getRefundPreference(order),
   }));
@@ -284,6 +286,7 @@ export const getCustomerOrderDetails = async ({ userId, orderId }) => {
 
   return {
     ...order,
+    paymentAvailability: getPaymentAvailability(),
 
     paymentProviderMode,
 

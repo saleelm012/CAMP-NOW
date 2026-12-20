@@ -20,7 +20,10 @@ test("Sandbox payment enabled in test environment", () => {
   assert.equal(isSandboxPaymentEnabled(), true);
 });
 
-test("Sandbox payment disabled in production", () => {
+test("Sandbox payment disabled in production by default", (t) => {
+  const previousEnv = { ...process.env };
+  t.after(() => { process.env = previousEnv; });
+  delete process.env.SANDBOX_PAYMENT_ENABLED;
   process.env.NODE_ENV = "production";
 
   assert.equal(isSandboxPaymentEnabled(), false);
@@ -75,4 +78,29 @@ test("Demo wallet requires an isolated database", async () => {
   } finally {
     process.env = previousEnv;
   }
+});
+
+test("Hosted sandbox requires explicit isolation and exposes only availability", async (t) => {
+  const previousEnv = { ...process.env };
+  t.after(() => { process.env = previousEnv; });
+  const { getPaymentAvailability } = await import("../config/sandboxPayment.js");
+  Object.assign(process.env, {
+    NODE_ENV: "production",
+    PAYMENT_MODE: "test",
+    DEMO_MODE: "false",
+    DEMO_WALLET_ENABLED: "false",
+    STORE_CREDIT_ENABLED: "false",
+    SANDBOX_PAYMENT_ENABLED: "true",
+    MONGO_URI: "mongodb+srv://example.invalid/football_ecommerce_sandbox?retryWrites=true",
+    RAZORPAY_KEY_ID: "rzp_test_example",
+    RAZORPAY_KEY_SECRET: "example",
+  });
+  assert.deepEqual(getPaymentAvailability(), { razorpay: true, wallet: true });
+  process.env.RAZORPAY_KEY_ID = "rzp_live_example";
+  assert.deepEqual(getPaymentAvailability(), { razorpay: false, wallet: true });
+  process.env.STORE_CREDIT_ENABLED = "true";
+  assert.equal(isSandboxPaymentEnabled(), false);
+  process.env.STORE_CREDIT_ENABLED = "false";
+  process.env.MONGO_URI = "mongodb://localhost/football_ecommerce";
+  assert.deepEqual(getPaymentAvailability(), { razorpay: false, wallet: false });
 });

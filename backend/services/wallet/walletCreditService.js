@@ -8,6 +8,8 @@ import {
   WALLET_TRANSACTION_SOURCE,
 } from "../../constants/walletConstants.js";
 
+import { isProductionStoreCreditEnabled } from "../../config/storeCredit.js";
+
 export const creditWallet = async ({
   userId,
   amount,
@@ -40,12 +42,17 @@ export const creditWallet = async ({
     throw new Error("Invalid wallet credit source");
   }
 
+  // Validate Production Credit Source
+
+  if (isProductionStoreCreditEnabled()) {
+    if (source !== WALLET_TRANSACTION_SOURCE.REFUND || !orderId) {
+      throw new Error("Production wallet requires an eligible order refund");
+    }
+  }
+
   // Validate Reference ID
 
-  if (
-    typeof referenceId !== "string" ||
-    !referenceId.trim()
-  ) {
+  if (typeof referenceId !== "string" || !referenceId.trim()) {
     throw new Error("Invalid transaction reference");
   }
 

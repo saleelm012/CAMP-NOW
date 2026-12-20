@@ -84,6 +84,7 @@ test("Hosted sandbox requires explicit isolation and exposes only availability",
   const previousEnv = { ...process.env };
   t.after(() => { process.env = previousEnv; });
   const { getPaymentAvailability } = await import("../config/sandboxPayment.js");
+  delete process.env.SANDBOX_DATABASE_NAME;
   Object.assign(process.env, {
     NODE_ENV: "production",
     PAYMENT_MODE: "test",
@@ -103,4 +104,14 @@ test("Hosted sandbox requires explicit isolation and exposes only availability",
   process.env.STORE_CREDIT_ENABLED = "false";
   process.env.MONGO_URI = "mongodb://localhost/football_ecommerce";
   assert.deepEqual(getPaymentAvailability(), { razorpay: false, wallet: false });
+
+  process.env.RAZORPAY_KEY_ID = "rzp_test_example";
+  process.env.SANDBOX_DATABASE_NAME = "football_ecommerce";
+  assert.deepEqual(getPaymentAvailability(), { razorpay: true, wallet: true });
+  process.env.SANDBOX_PAYMENT_ENABLED = "false";
+  assert.deepEqual(getPaymentAvailability(), { razorpay: false, wallet: false });
+  process.env.SANDBOX_PAYMENT_ENABLED = "true";
+  process.env.MONGO_URI = "mongodb://localhost/football_ecommerce_demo";
+  process.env.SANDBOX_DATABASE_NAME = "football_ecommerce_demo";
+  assert.equal(isSandboxPaymentEnabled(), false);
 });

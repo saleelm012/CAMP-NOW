@@ -13,7 +13,10 @@ Set these service variables and deploy the backend first.
 - SANDBOX_PAYMENT_ENABLED=true
 - DEMO_MODE=false
 - STORE_CREDIT_ENABLED=false
-- MONGO_URI must select a dedicated database named football_ecommerce_sandbox.
+- MONGO_URI must select a dedicated test database. The default name is
+  football_ecommerce_sandbox. For an existing test-only store, set
+  SANDBOX_DATABASE_NAME to its exact database name on Render. Never set
+  this override for a store with real fulfillment or customer balances.
   Use a transaction-capable cluster and a database user scoped to that database.
 - Set RAZORPAY_KEY_ID (rzp_test_ prefix) and RAZORPAY_KEY_SECRET on Render.
   Configure RAZORPAY_WEBHOOK_SECRET to match the test webhook at

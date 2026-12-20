@@ -18,7 +18,9 @@ export const isSandboxPaymentEnabled = () => {
   ) return false;
 
   try {
-    return new URL(process.env.MONGO_URI).pathname === "/football_ecommerce_sandbox";
+    const expected = process.env.SANDBOX_DATABASE_NAME ?? "football_ecommerce_sandbox";
+    const database = new URL(process.env.MONGO_URI).pathname.slice(1);
+    return Boolean(database && database !== "football_ecommerce_demo" && database === expected);
   } catch {
     return false;
   }

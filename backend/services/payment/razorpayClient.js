@@ -5,8 +5,21 @@ import { createGatewayAdapter } from "./gatewayAdapter.js";
 import { isSandboxPaymentEnabled } from "../../config/sandboxPayment.js";
 
 let gatewayClient = null;
+let testGatewayClientOverride = null;
+
+export const setTestGatewayClient = (client = null) => {
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error("Test gateway override is only allowed in test environment");
+  }
+
+  testGatewayClientOverride = client ? createGatewayAdapter(client) : null;
+};
 
 export const getRazorpayClient = () => {
+  if (process.env.NODE_ENV === "test" && testGatewayClientOverride) {
+    return testGatewayClientOverride;
+  }
+
   if (gatewayClient) return gatewayClient;
 
   const keyId = process.env.RAZORPAY_KEY_ID;
